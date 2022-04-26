@@ -31,9 +31,11 @@ namespace Varya_Corsework
             _graphics.Clear(Color.Black);
         }
 
-            private void Form1_Load(object sender, EventArgs e)
+        private void Form1_Load(object sender, EventArgs e)
         {
 
         }
+
+        
     }
 }

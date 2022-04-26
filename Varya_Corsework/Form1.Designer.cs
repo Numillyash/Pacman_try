@@ -37,7 +37,7 @@ namespace Varya_Corsework
             // 
             this.pictureBox1.Location = new System.Drawing.Point(0, 0);
             this.pictureBox1.Name = "pictureBox1";
-            this.pictureBox1.Size = new System.Drawing.Size(883, 660);
+            this.pictureBox1.Size = new System.Drawing.Size(885, 662);
             this.pictureBox1.TabIndex = 0;
             this.pictureBox1.TabStop = false;
             // 
@@ -47,6 +47,8 @@ namespace Varya_Corsework
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(884, 661);
             this.Controls.Add(this.pictureBox1);
+            this.MaximumSize = new System.Drawing.Size(900, 700);
+            this.MinimumSize = new System.Drawing.Size(900, 700);
             this.Name = "Form1";
             this.Text = "Pacman";
             this.Load += new System.EventHandler(this.Form1_Load);
