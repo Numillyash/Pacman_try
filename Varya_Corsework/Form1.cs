@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using GraphLib;
 
 namespace Varya_Corsework
 {
@@ -86,6 +87,7 @@ namespace Varya_Corsework
         public int IMAGE_SIZE = 20; // размер спрайта
         public Ghost ghost_red = new Ghost();
         public Pacman pacman = new Pacman();
+        Graph graph = new Graph();
 
         public enum cl : int
         {
