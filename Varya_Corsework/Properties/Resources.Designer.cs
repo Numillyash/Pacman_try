@@ -63,6 +63,36 @@ namespace Varya_Corsework.Properties {
         /// <summary>
         ///   Поиск локализованного ресурса типа System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap boost_im {
+            get {
+                object obj = ResourceManager.GetObject("boost_im", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Поиск локализованного ресурса типа System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap door_im {
+            get {
+                object obj = ResourceManager.GetObject("door_im", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Поиск локализованного ресурса типа System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap dot_im {
+            get {
+                object obj = ResourceManager.GetObject("dot_im", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Поиск локализованного ресурса типа System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap ghost_red {
             get {
                 object obj = ResourceManager.GetObject("ghost_red", resourceCulture);
@@ -76,6 +106,16 @@ namespace Varya_Corsework.Properties {
         internal static System.Drawing.Bitmap pacman {
             get {
                 object obj = ResourceManager.GetObject("pacman", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Поиск локализованного ресурса типа System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap Wall_basic {
+            get {
+                object obj = ResourceManager.GetObject("Wall_basic", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }

@@ -86,5 +86,17 @@
   <ItemGroup>
     <None Include="Resources\ghost_red.png" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\Wall_basic.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\dot_im.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\boost_im.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\door_im.png" />
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
