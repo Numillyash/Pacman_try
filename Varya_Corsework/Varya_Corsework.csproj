@@ -99,5 +99,20 @@
   <ItemGroup>
     <None Include="Resources\door_im.png" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\ghost_red1.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\ghost_red2.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\ghost_red3.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\Menu_type_1_inactive.bmp" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\Menu_type_1_inactive.png" />
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

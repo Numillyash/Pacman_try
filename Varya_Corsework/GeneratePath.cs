@@ -253,6 +253,26 @@ namespace GraphLib
             }
 
             /// <summary>
+            /// Поиск непосещенной вершины с максимальным значением суммы
+            /// </summary>
+            /// <returns>Информация о вершине</returns>
+            public GraphVertexInfo FindUnvisitedVertexWithMaxSum()
+            {
+                var maxValue = int.MinValue;
+                GraphVertexInfo maxVertexInfo = null;
+                foreach (var i in infos)
+                {
+                    if (i.IsUnvisited && i.EdgesWeightSum > maxValue)
+                    {
+                        maxVertexInfo = i;
+                        maxValue = i.EdgesWeightSum;
+                    }
+                }
+
+                return maxVertexInfo;
+            }
+
+            /// <summary>
             /// Поиск кратчайшего пути по координатам вершин
             /// </summary>
             /// <param name="x1"></param>
@@ -260,7 +280,7 @@ namespace GraphLib
             /// <param name="x2"></param>
             /// <param name="y2"></param>
             /// <returns></returns>
-            public string FindShortestPath(int x1, int y1, int x2, int y2)
+            public List<GraphVertex> FindShortestPath(int x1, int y1, int x2, int y2)
             {
                 return FindShortestPath(graph.FindVertex(x1, y1), graph.FindVertex(x2, y2));
             }
@@ -271,7 +291,7 @@ namespace GraphLib
             /// <param name="startVertex">Стартовая вершина</param>
             /// <param name="finishVertex">Финишная вершина</param>
             /// <returns>Кратчайший путь</returns>
-            public string FindShortestPath(GraphVertex startVertex, GraphVertex finishVertex)
+            public List<GraphVertex> FindShortestPath(GraphVertex startVertex, GraphVertex finishVertex)
             {
                 InitInfo();
                 var first = GetVertexInfo(startVertex);
@@ -279,6 +299,44 @@ namespace GraphLib
                 while (true)
                 {
                     var current = FindUnvisitedVertexWithMinSum();
+                    if (current == null)
+                    {
+                        break;
+                    }
+
+                    SetSumToNextVertex(current);
+                }
+
+                return GetPath(startVertex, finishVertex);
+            }
+
+            /// <summary>
+            /// Поиск длиннейшего пути по координатам вершин
+            /// </summary>
+            /// <param name="x1"></param>
+            /// <param name="y1"></param>
+            /// <param name="x2"></param>
+            /// <param name="y2"></param>
+            /// <returns></returns>
+            public List<GraphVertex> FindLongestPath(int x1, int y1, int x2, int y2)
+            {
+                return FindLongestPath(graph.FindVertex(x1, y1), graph.FindVertex(x2, y2));
+            }
+
+            /// <summary>
+            /// Поиск длиннейшего пути по вершинам
+            /// </summary>
+            /// <param name="startVertex">Стартовая вершина</param>
+            /// <param name="finishVertex">Финишная вершина</param>
+            /// <returns>Кратчайший путь</returns>
+            public List<GraphVertex> FindLongestPath(GraphVertex startVertex, GraphVertex finishVertex)
+            {
+                InitInfo();
+                var first = GetVertexInfo(startVertex);
+                first.EdgesWeightSum = 0;
+                while (true)
+                {
+                    var current = FindUnvisitedVertexWithMaxSum();
                     if (current == null)
                     {
                         break;
@@ -315,13 +373,13 @@ namespace GraphLib
             /// <param name="startVertex">Начальная вершина</param>
             /// <param name="endVertex">Конечная вершина</param>
             /// <returns>Путь</returns>
-            string GetPath(GraphVertex startVertex, GraphVertex endVertex)
+            List<GraphVertex> GetPath(GraphVertex startVertex, GraphVertex endVertex)
             {
-                var path = endVertex.ToString();
+                List<GraphVertex> path = new List<GraphVertex> { endVertex };
                 while (startVertex != endVertex)
                 {
                     endVertex = GetVertexInfo(endVertex).PreviousVertex;
-                    path = endVertex.ToString() + path;
+                    path.Add(endVertex);
                 }
 
                 return path;
@@ -333,14 +391,20 @@ namespace GraphLib
 
         public bool zap = false;
 
-        public string[] find_path(int x1, int y1, int x2, int y2)
+        public List<GraphVertex> find_shrt_path(int x1, int y1, int x2, int y2)
         {
+            dijkstra = new Dijkstra(g);
             var v1 = g.FindVertex(x1, y1);
             var v2 = g.FindVertex(x2, y2);
-            
-            var path = dijkstra.FindShortestPath(v1, v2);
-            string[] ans = path.Split();
-            return ans;
+            return dijkstra.FindShortestPath(v1, v2);
+        }
+
+        public List<GraphVertex> find_long_path(int x1, int y1, int x2, int y2)
+        {
+            dijkstra = new Dijkstra(g);
+            var v1 = g.FindVertex(x1, y1);
+            var v2 = g.FindVertex(x2, y2);
+            return dijkstra.FindLongestPath(v1, v2);
         }
     }
 }

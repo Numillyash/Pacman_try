@@ -93,9 +93,49 @@ namespace Varya_Corsework.Properties {
         /// <summary>
         ///   Поиск локализованного ресурса типа System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap ghost_blue {
+            get {
+                object obj = ResourceManager.GetObject("ghost_blue", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Поиск локализованного ресурса типа System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap ghost_orange {
+            get {
+                object obj = ResourceManager.GetObject("ghost_orange", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Поиск локализованного ресурса типа System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap ghost_pink {
+            get {
+                object obj = ResourceManager.GetObject("ghost_pink", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Поиск локализованного ресурса типа System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap ghost_red {
             get {
                 object obj = ResourceManager.GetObject("ghost_red", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Поиск локализованного ресурса типа System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap Menu_type_1_inactive {
+            get {
+                object obj = ResourceManager.GetObject("Menu_type_1_inactive", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
