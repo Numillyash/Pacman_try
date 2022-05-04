@@ -7,7 +7,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using GraphLib;
 
 // canvas 560*640
 
@@ -18,7 +17,6 @@ namespace Varya_Corsework
         private readonly Graphics _graphics;
         private Bitmap _bitmap;
         Field field = new Field();
-        GeneratePath grapher = new GeneratePath();
         bool isMenu = true;
         bool arrow_right = false;
         bool arrow_left = false;
@@ -27,25 +25,19 @@ namespace Varya_Corsework
 
         private void AI()
         {
-            field.ghost_red.SetTarget(field.pacman);
-            var path = grapher.find_shrt_path(field.ghost_red.x_target, field.ghost_red.y_target, field.ghost_red.x, field.ghost_red.y);
-            field.ghost_red.x = path[1].x;
-            field.ghost_red.y = path[1].y;
-
-            //_graphics.DrawImage(field.ghost_red.image, path[1].x * field.IMAGE_SIZE, path[1].y * field.IMAGE_SIZE);
-
-            field.ghost_pink.SetTarget(field.pacman, field);
-            path = grapher.find_shrt_path(field.ghost_pink.x_target, field.ghost_pink.y_target, field.ghost_pink.x, field.ghost_pink.y);
-            field.ghost_pink.x = path[1].x;
-            field.ghost_pink.y = path[1].y;
+            field.setTargets();
         }
         private async Task delayedWork()
         {
             int end_ = 0;
             while (true)
             {
-                await Task.Delay(42*5);
+                await Task.Delay(100);
 
+
+                //Console.WriteLine();
+                //Console.WriteLine(field.ghost_red.location_int);
+                //Console.WriteLine(field.ghost_red.location);
                 if (arrow_right)
                     end_ = field.pacman.TryGo(Pacman.Rotation.right, field);
                 else if (arrow_left)
@@ -65,7 +57,7 @@ namespace Varya_Corsework
             }
         }
 
-        private void Gameover() 
+        private void Gameover()
         {
             Console.WriteLine("Gameover!");
         }
@@ -96,69 +88,13 @@ namespace Varya_Corsework
         private void init_field()
         {
             _graphics.Clear(Color.Black);
-            for (int y = 0; y < field.field_size_y; y++)
-                for (int x = 0; x < field.field_size_x; x++)
-                {
-                    switch (field.field[y, x])
-                    {
-                        case Field.cl.wll_:
-                            break;
-
-                        default:
-                            grapher.g.AddVertex(x, y);
-                            break;
-                    }
-                }
-            // удалить повторяющиеся ребра
-            for (int y = 0; y < field.field_size_y; y++)
-                for (int x = 0; x < field.field_size_x; x++)
-                {
-                    if (x != field.field_size_x - 1)
-                        switch (field.field[y, x + 1])
-                        {
-                            case Field.cl.wll_:
-                                break;
-
-                            default:
-                                grapher.g.AddEdge(x, y, x + 1, y, 1);
-                                break;
-                        }
-                    if (x != 0)
-                        switch (field.field[y, x - 1])
-                        {
-                            case Field.cl.wll_:
-                                break;
-
-                            default:
-                                grapher.g.AddEdge(x, y, x - 1, y, 1);
-                                break;
-                        }
-                    if (y != field.field_size_y - 1)
-                        switch (field.field[y + 1, x])
-                        {
-                            case Field.cl.wll_:
-                                break;
-
-                            default:
-                                grapher.g.AddEdge(x, y, x, y + 1, 1);
-                                break;
-                        }
-                    if (y != 0)
-                        switch (field.field[y - 1, x])
-                        {
-                            case Field.cl.wll_:
-                                break;
-
-                            default:
-                                grapher.g.AddEdge(x, y, x, y - 1, 1);
-                                break;
-                        }
-                }
-            grapher.g.AddEdge(0, 14, 27, 14, 1);
-
-            field.pacman.x = 0; field.pacman.y = 14;
-            field.ghost_red.x = 13; field.ghost_red.y = 14;
-            field.ghost_pink.x = 14; field.ghost_pink.y = 14;
+            field.pacman.location = new Point(0, 14 * field.IMAGE_SIZE);
+            field.pacman.location_int = new Point(0, 14);
+            field.ghost_red.location = new Point(13 * field.IMAGE_SIZE, 12 * field.IMAGE_SIZE);
+            field.ghost_red.location_int = new Point(13, 14);
+            field.ghost_pink.location = new Point(14 * field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
+            field.ghost_pink.location_int = new Point(14, 14);
+            field.ghost_pink.can_reach_door = true;
 
             paintka();
         }
@@ -167,8 +103,8 @@ namespace Varya_Corsework
         {
             _graphics.Clear(Color.Black);
 
-            for (int y = 0; y < field.field_size_y; y++)
-                for (int x = 0; x < field.field_size_x; x++)
+            for (int y = 0; y < Field.field_size_y; y++)
+                for (int x = 0; x < Field.field_size_x; x++)
                 {
                     switch (field.field[y, x])
                     {
@@ -191,9 +127,9 @@ namespace Varya_Corsework
                     }
                 }
 
-            _graphics.DrawImage(field.pacman.image, field.pacman.x * field.IMAGE_SIZE, field.pacman.y * field.IMAGE_SIZE);
-            _graphics.DrawImage(field.ghost_pink.image, field.ghost_pink.x * field.IMAGE_SIZE, field.ghost_pink.y * field.IMAGE_SIZE);
-            _graphics.DrawImage(field.ghost_red.image, field.ghost_red.x * field.IMAGE_SIZE, field.ghost_red.y * field.IMAGE_SIZE);
+            _graphics.DrawImage(field.pacman.image, field.pacman.location);
+            _graphics.DrawImage(field.ghost_pink.image, field.ghost_pink.location);
+            _graphics.DrawImage(field.ghost_red.image, field.ghost_red.location);
 
             for (int i = 0; i < field.pacman.health; i++)
             {
@@ -245,8 +181,8 @@ namespace Varya_Corsework
         public Image dot_image = Varya_Corsework.Properties.Resources.dot_im;
         public Image door_image = Varya_Corsework.Properties.Resources.door_im;
         public Image boost_image = Varya_Corsework.Properties.Resources.boost_im;
-        public int field_size_x = 28;
-        public int field_size_y = 31;
+        public static int field_size_x = 28;
+        public static int field_size_y = 31;
         public int IMAGE_SIZE = 20; // размер спрайта
         public Ghost_RED ghost_red = new Ghost_RED();
         public Ghost_PINK ghost_pink = new Ghost_PINK();
@@ -254,11 +190,17 @@ namespace Varya_Corsework
         public Pacman pacman = new Pacman();
         //Graph graph = new Graph();
 
+        Point orange_scatter = new Point(0, field_size_y);
+        Point pink_scatter = new Point(2, -2);
+        Point red_scatter = new Point(field_size_x - 3, -2);
+        Point blue_scatter = new Point(field_size_x - 1, field_size_y);
+
+
         public bool is_intersection()
         {
-            if (pacman.x == ghost_red.x && pacman.y == ghost_red.y)
+            if (pacman.location.Equals(ghost_red.location))
                 return true;
-            if (pacman.x == ghost_pink.x && pacman.y == ghost_pink.y)
+            if (pacman.location.Equals(ghost_pink.location))
                 return true;
             /*if (pacman.x == ghost_blue.x && pacman.y == ghost_blue.y)
                 return true;
@@ -309,13 +251,21 @@ namespace Varya_Corsework
             { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
             { cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_ }
         };
+
+        public void setTargets()
+        {
+            ghost_pink.ChangeWay(this, pink_scatter);
+            ghost_pink.TryGo(this);
+            ghost_red.ChangeWay(this, red_scatter);
+            ghost_red.TryGo(this);
+        }
     }
 
     public class Pacman
     {
         public Image image = Varya_Corsework.Properties.Resources.pacman;
-        public int x = 0;
-        public int y = 0;
+        public Point location;
+        public Point location_int;
         public int health = 3;
         public Rotation rotation = Rotation.right;
         public enum Rotation
@@ -325,6 +275,7 @@ namespace Varya_Corsework
             left,
             up
         }
+        public Size[] rot_vec = { new Size(new Point(1, 0)), new Size(new Point(0, 1)), new Size(new Point(-1, 0)), new Size(new Point(0, -1)) };
         public Pacman()
         {
         }
@@ -354,44 +305,99 @@ namespace Varya_Corsework
         public int TryGo(Rotation rot, Field field)
         {
             changeRotation(rot);
+            Point point_new = location + rot_vec[(int)rotation];
+            Console.WriteLine();
+            Console.WriteLine(point_new + " " + location_int);
+            field.field[location_int.Y, location_int.X] = Field.cl.empt;
 
-            field.field[y, x] = Field.cl.empt;
-            switch (rotation)
+            if (location.X % field.IMAGE_SIZE == 0 || location.Y % field.IMAGE_SIZE == 0)
             {
-                case Rotation.right:
-                    if (x + 1 < field.field_size_x && field.field[y, x + 1] != Field.cl.wll_ && field.field[y, x + 1] != Field.cl.dr__)
-                    {
-                        x++;
-                    }
-                    else if (x == field.field_size_x - 1 && y == 14)
-                    {
-                        x = 0;
-                    }
-                    break;
-                case Rotation.left:
-                    if (x - 1 >= 0 && field.field[y, x - 1] != Field.cl.wll_ && field.field[y, x - 1] != Field.cl.dr__)
-                    {
-                        x--;
-                    }
-                    else if (x == 0 && y == 14)
-                    {
-                        x = field.field_size_x - 1;
-                    }
-                    break;
-                case Rotation.up:
-                    if (y - 1 > 0 && field.field[y - 1, x] != Field.cl.wll_ && field.field[y - 1, x] != Field.cl.dr__)
-                    {
-                        y--;
-                    }
-                    break;
-                case Rotation.down:
-                    if (y + 1 < field.field_size_y && field.field[y + 1, x] != Field.cl.wll_ && field.field[y + 1, x] != Field.cl.dr__)
-                    {
-                        y++;
-                    }
-                    break;
-            }
 
+                location_int.X = location.X / field.IMAGE_SIZE + ((location.X % field.IMAGE_SIZE) > field.IMAGE_SIZE / 2 ? 1 : 0);
+                location_int.Y = location.Y / field.IMAGE_SIZE + ((location.Y % field.IMAGE_SIZE) > field.IMAGE_SIZE / 2 ? 1 : 0);
+                if (location.Y % field.IMAGE_SIZE == 0)
+                    switch (rotation)
+                    {
+                        case Rotation.right:
+                            if (location.X > (Field.field_size_x-1) * field.IMAGE_SIZE)
+                                location_int.X = Field.field_size_x - 1;
+                            if (location.X < 0)
+                                location_int.X = 0;
+
+                            if (location_int.X < Field.field_size_x-1 && field.field[location_int.Y, location_int.X + 1] != Field.cl.wll_ && (field.field[location_int.Y, location_int.X + 1] != Field.cl.dr__))
+                            {
+                                location = point_new;
+                            }
+                            else if (location_int.X == Field.field_size_x-1 && location_int.Y == 14)
+                            {
+                                if (location.X < Field.field_size_x * field.IMAGE_SIZE + field.IMAGE_SIZE / 2)
+                                {
+                                    Console.WriteLine("Done");
+                                    location = point_new;
+                                    location_int.X = Field.field_size_x - 1;
+                                }
+                                else
+                                {
+                                    location = new Point(-field.IMAGE_SIZE + 1, 14 * field.IMAGE_SIZE);
+                                    location_int.X = 0;
+                                }
+                            }
+                            else if (location.X != location_int.X * field.IMAGE_SIZE)
+                                location = point_new;
+                            break;
+                        case Rotation.left:
+                            if (location.X < 0)
+                                location_int.X = 0;
+                            if (location.X > (Field.field_size_x - 1) * field.IMAGE_SIZE)
+                                location_int.X = Field.field_size_x - 1;
+
+                            if (location_int.X > 0 && field.field[location_int.Y, location_int.X - 1] != Field.cl.wll_ && (field.field[location_int.Y, location_int.X - 1] != Field.cl.dr__))
+                            {
+                                location = point_new;
+                            }
+                            else if (location_int.X == 0 && location_int.Y == 14)
+                            {
+                                if (location.X > -field.IMAGE_SIZE/2)
+                                {
+                                    location = point_new;
+                                    location_int.X = 0;
+                                }
+                                else 
+                                {
+                                    location = new Point((Field.field_size_x + 1) * field.IMAGE_SIZE - 1, 14 * field.IMAGE_SIZE);
+                                    location_int.X = Field.field_size_x-1;
+                                }
+                            }
+                            else if(location.X != location_int.X * field.IMAGE_SIZE)
+                                location = point_new;
+                            break;
+                    }
+                if (location.X % field.IMAGE_SIZE == 0)
+                    switch (rotation)
+                    {
+                        case Rotation.up:
+                            if (location_int.Y - 1 > 0 && field.field[location_int.Y - 1, location_int.X] != Field.cl.wll_ && (field.field[location_int.Y - 1, location_int.X] != Field.cl.dr__))
+                            {
+                                location = point_new;
+                            }
+                            else if (location.Y != location_int.Y * field.IMAGE_SIZE)
+                                location = point_new;
+                            break;
+                        case Rotation.down:
+                            if (location_int.Y + 1 < Field.field_size_y && field.field[location_int.Y + 1, location_int.X] != Field.cl.wll_ && (field.field[location_int.Y + 1, location_int.X] != Field.cl.dr__))
+                            {
+                                location = point_new;
+                            }
+                            else if (location.Y != location_int.Y * field.IMAGE_SIZE)
+                                location = point_new;
+                            break;
+                    }
+            }
+            else
+            {
+                location.X = point_new.X % (Field.field_size_x * field.IMAGE_SIZE);
+                location.Y = point_new.Y;
+            }
             if (field.is_intersection())
                 return -1;
 
@@ -401,8 +407,21 @@ namespace Varya_Corsework
 
     public class Ghost
     {
-        public int x = 0;
-        public int y = 0;
+        public int speed = 1;
+        public Point location;
+        public Point location_int;
+        public Point target;
+        public enum Rotation
+        {
+            right,
+            down,
+            left,
+            up
+        }
+        public Rotation rotation = Rotation.right;
+        public Size[] rot_vec = { new Size(new Point(1, 0)), new Size(new Point(0, 1)), new Size(new Point(-1, 0)), new Size(new Point(0, -1)) };
+
+        public bool can_reach_door = false;
         public Condition condition = Condition.scatter;
         public enum Condition
         {
@@ -413,199 +432,152 @@ namespace Varya_Corsework
         public Ghost()
         {
         }
-        public int TryGo(GeneratePath.GraphVertex vert, Field field)
-        { 
+        public int TryGo(Field field)
+        {
+            Point point_new = location + rot_vec[(int)rotation];
+            if (location.X % field.IMAGE_SIZE == 0 && location.Y % field.IMAGE_SIZE == 0)
+            {
+                location_int.X = location.X / field.IMAGE_SIZE;
+                location_int.Y = location.Y / field.IMAGE_SIZE;
+                switch (rotation)
+                {
+                    case Rotation.right:
+                        if (location_int.X < Field.field_size_x && field.field[location_int.Y, location_int.X + 1] != Field.cl.wll_ && (field.field[location_int.Y, location_int.X + 1] != Field.cl.dr__ || can_reach_door))
+                        {
+                            location = point_new;
+                        }
+                        else if (location_int.X == Field.field_size_x && location_int.Y == 14)
+                        {
+                            location = new Point(-field.IMAGE_SIZE + 1, 14 * field.IMAGE_SIZE);
+                        }
+                        break;
+                    case Rotation.left:
+                        if (location_int.X - 1 >= 0 && field.field[location_int.Y, location_int.X - 1] != Field.cl.wll_ && (field.field[location_int.Y, location_int.X - 1] != Field.cl.dr__ || can_reach_door))
+                        {
+                            location = point_new;
+                        }
+                        else if (location_int.X == -1 && location_int.Y == 14)
+                        {
+                            location = new Point((Field.field_size_x + 1) * field.IMAGE_SIZE - 1, 14 * field.IMAGE_SIZE);
+                        }
+                        break;
+                    case Rotation.up:
+                        if (location_int.Y - 1 > 0 && field.field[location_int.Y - 1, location_int.X] != Field.cl.wll_ && (field.field[location_int.Y - 1, location_int.X] != Field.cl.dr__ || can_reach_door))
+                        {
+                            location = point_new;
+                        }
+                        break;
+                    case Rotation.down:
+                        if (location_int.Y + 1 < Field.field_size_y && field.field[location_int.Y + 1, location_int.X] != Field.cl.wll_ && (field.field[location_int.Y + 1, location_int.X] != Field.cl.dr__ || can_reach_door))
+                        {
+                            location = point_new;
+                        }
+                        break;
+                }
+            }
+            else
+            {
+                location.X = point_new.X % (Field.field_size_x * field.IMAGE_SIZE);
+                location.Y = point_new.Y;
+            }
 
             return 0;
+        }
+        public double distance_to_target(Point from, Point to)
+        {
+            return Math.Sqrt(Math.Pow(from.X - to.X, 2) + Math.Pow(from.Y - to.Y, 2));
+        }
+        public void ChangeWay(Field field, Point target)
+        {
+            if (location.X % field.IMAGE_SIZE == 0 && location.Y % field.IMAGE_SIZE == 0)
+            {
+                location_int.X = location.X / field.IMAGE_SIZE;
+                location_int.Y = location.Y / field.IMAGE_SIZE;
+                double rast_up;
+                double rast_left;
+                double rast_down;
+                double rast_right;
+
+                Point new_ = new Point(location_int.X, location_int.Y);
+                new_.Y++;
+                rast_down = distance_to_target(new_, target);
+
+                new_ = new Point(location_int.X, location_int.Y);
+                new_.Y--;
+                rast_up = distance_to_target(new_, target);
+
+                new_ = new Point(location_int.X, location_int.Y);
+                new_.X++;
+                rast_right = distance_to_target(new_, target);
+
+                new_ = new Point(location_int.X, location_int.Y);
+                new_.X--;
+                if (new_.X < 0)
+                    new_.X += Field.field_size_x;
+                rast_left = distance_to_target(new_, target);
+
+                switch (rotation)
+                {
+                    case Rotation.right:
+                        rast_left = int.MaxValue;
+                        break;
+                    case Rotation.left:
+                        rast_right = int.MaxValue;
+                        break;
+                    case Rotation.down:
+                        rast_up = int.MaxValue;
+                        break;
+                    case Rotation.up:
+                        rast_down = int.MaxValue;
+                        break;
+                    default:
+                        break;
+                }
+
+
+                if (field.field[location_int.Y - 1, location_int.X] == Field.cl.wll_)
+                {
+                    rast_up = int.MaxValue;
+                }
+
+                if (field.field[location_int.Y + 1, location_int.X] == Field.cl.wll_)
+                {
+                    rast_down = int.MaxValue;
+                }
+                if (field.field[location_int.Y, location_int.X - 1] == Field.cl.wll_)
+                {
+                    rast_left = int.MaxValue;
+                }
+                if (field.field[location_int.Y, location_int.X + 1] == Field.cl.wll_)
+                {
+                    rast_right = int.MaxValue;
+                }
+
+
+                double min = rast_up > rast_left ? rast_left : rast_up;
+                min = min > rast_down ? rast_down : min;
+                min = min > rast_right ? rast_right : min;
+
+                if (min == rast_up)
+                    rotation = Rotation.up;
+                else if (min == rast_left)
+                    rotation = Rotation.left;
+                else if (min == rast_down)
+                    rotation = Rotation.down;
+                else
+                    rotation = Rotation.right;
+            }
         }
     }
 
     public class Ghost_RED : Ghost
     {
         public Image image = Varya_Corsework.Properties.Resources.ghost_red;
-        public int x_target = 0;
-        public int y_target = 0;
 
-        public void SetTarget(Pacman pacman)
-        {
-            x_target = pacman.x;
-            y_target = pacman.y;
-        }
     }
 
     public class Ghost_PINK : Ghost
     {
         public Image image = Varya_Corsework.Properties.Resources.ghost_pink;
-        public int x_target = 0;
-        public int y_target = 0;
-
-        public void SetTarget(Pacman pacman, Field field)
-        {
-            switch (pacman.rotation)
-            {
-                case Pacman.Rotation.right:
-                    if (pacman.x + 1 < field.field_size_x && field.field[pacman.y, pacman.x + 1] != Field.cl.wll_)
-                    {
-                        if (pacman.x + 2 < field.field_size_x && field.field[pacman.y, pacman.x + 2] != Field.cl.wll_)
-                        {
-                            if (pacman.x + 3 < field.field_size_x && field.field[pacman.y, pacman.x + 3] != Field.cl.wll_)
-                            {
-                                if (pacman.x + 4 < field.field_size_x && field.field[pacman.y, pacman.x + 4] != Field.cl.wll_)
-                                {
-                                    x_target = pacman.x + 4;
-                                    y_target = pacman.y;
-                                }
-                                else
-                                {
-                                    x_target = pacman.x + 3;
-                                    y_target = pacman.y;
-                                }
-                            }
-                            else
-                            {
-                                x_target = pacman.x + 2;
-                                y_target = pacman.y;
-                            }
-                        }
-                        else
-                        {
-                            x_target = pacman.x + 1;
-                            y_target = pacman.y;
-                        }
-                    }
-                    else
-                    {
-                        x_target = pacman.x;
-                        y_target = pacman.y;
-                    }
-                    if (pacman.x + 4 >= field.field_size_x && pacman.y == 14)
-                    {
-                        x_target = pacman.x + 4 - field.field_size_x;
-                        y_target = pacman.y;
-                    }
-                    break;
-
-                case Pacman.Rotation.left:
-                    if (pacman.x - 1 >= 0 && field.field[pacman.y, pacman.x - 1] != Field.cl.wll_)
-                    {
-                        if (pacman.x - 2 >= 0 && field.field[pacman.y, pacman.x - 2] != Field.cl.wll_)
-                        {
-                            if (pacman.x - 3 >= 0 && field.field[pacman.y, pacman.x - 3] != Field.cl.wll_)
-                            {
-                                if (pacman.x - 4 >= 0 && field.field[pacman.y, pacman.x - 4] != Field.cl.wll_)
-                                {
-                                    x_target = pacman.x - 4;
-                                    y_target = pacman.y;
-                                }
-                                else
-                                {
-                                    x_target = pacman.x - 3;
-                                    y_target = pacman.y;
-                                }
-                            }
-                            else
-                            {
-                                x_target = pacman.x - 2;
-                                y_target = pacman.y;
-                            }
-                        }
-                        else
-                        {
-                            x_target = pacman.x - 1;
-                            y_target = pacman.y;
-                        }
-                    }
-                    else
-                    {
-                        x_target = pacman.x;
-                        y_target = pacman.y;
-                    }
-                    if (pacman.x - 4 < 0 && pacman.y == 14)
-                    {
-                        x_target = (pacman.x - 4) + field.field_size_x;
-                        y_target = pacman.y;
-                    }
-                    break;
-                
-                case Pacman.Rotation.up:
-                    if (pacman.y - 1 >= 0 && field.field[pacman.y -1 , pacman.x] != Field.cl.wll_)
-                    {
-                        if (pacman.y - 2 >= 0 && field.field[pacman.y-2, pacman.x] != Field.cl.wll_)
-                        {
-                            if (pacman.y - 3 >= 0 && field.field[pacman.y-3, pacman.x] != Field.cl.wll_)
-                            {
-                                if (pacman.y - 4 >= 0 && field.field[pacman.y-4, pacman.x] != Field.cl.wll_)
-                                {
-                                    x_target = pacman.x;
-                                    y_target = pacman.y - 4;
-                                }
-                                else
-                                {
-                                    x_target = pacman.x;
-                                    y_target = pacman.y - 3;
-                                }
-                            }
-                            else
-                            {
-                                x_target = pacman.x;
-                                y_target = pacman.y - 2;
-                            }
-                        }
-                        else
-                        {
-                            x_target = pacman.x;
-                            y_target = pacman.y - 1;
-                        }
-                    }
-                    else
-                    {
-                        x_target = pacman.x;
-                        y_target = pacman.y;
-                    }
-                    break;
-
-                case Pacman.Rotation.down:
-                    if (pacman.y + 1 < field.field_size_y && field.field[pacman.y+1, pacman.x] != Field.cl.wll_)
-                    {
-                        if (pacman.y + 2 < field.field_size_y && field.field[pacman.y+2, pacman.x] != Field.cl.wll_)
-                        {
-                            if (pacman.y + 3 < field.field_size_y && field.field[pacman.y+3, pacman.x] != Field.cl.wll_)
-                            {
-                                if (pacman.y + 4 < field.field_size_y && field.field[pacman.y+4, pacman.x] != Field.cl.wll_)
-                                {
-                                    x_target = pacman.x;
-                                    y_target = pacman.y + 4;
-                                }
-                                else
-                                {
-                                    x_target = pacman.x;
-                                    y_target = pacman.y + 3;
-                                }
-                            }
-                            else
-                            {
-                                x_target = pacman.x;
-                                y_target = pacman.y + 2;
-                            }
-                        }
-                        else
-                        {
-                            x_target = pacman.x;
-                            y_target = pacman.y + 1;
-                        }
-                    }
-                    else
-                    {
-                        x_target = pacman.x;
-                        y_target = pacman.y;
-                    }
-                    break;
-
-                default:
-                    x_target = pacman.x;
-                    y_target = pacman.y;
-                    break;
-            }
-        }
     }
 }
