@@ -30,30 +30,10 @@ namespace Varya_Corsework
         }
         private async Task delayedWork()
         {
-            long nanosecPerTick = (1000L * 1000L * 1000L) / Stopwatch.Frequency;
-            long nanoSec = 0;
-            long milliSec = 0;
-            long ms_AI_middle = 0;
-            long ms_AI_middle_count = 0;
-
-            long ms_PC_middle = 0;
-            long ms_PC_middle_count = 0;
-
-            long ms_PT_middle = 0;
-            long ms_PT_middle_count = 0;
-
-
             int end_ = 0;
             while (true)
             {
                 await Task.Delay(20);
-
-                Stopwatch time10kOperations = Stopwatch.StartNew();
-                //Console.WriteLine();
-                //Console.WriteLine(field.ghost_red.location_int);
-                //Console.WriteLine(field.ghost_red.location);
-
-
                 if (arrow_right)
                     end_ = field.pacman.TryGo(Pacman.Rotation.right, field);
                 else if (arrow_left)
@@ -65,47 +45,9 @@ namespace Varya_Corsework
 
                 if (end_ == -1)
                     Gameover();
-
-                time10kOperations.Stop();
-                nanoSec = time10kOperations.ElapsedTicks * nanosecPerTick;
-                ms_PC_middle *= ms_PC_middle_count;
-                ms_PC_middle += nanoSec;
-                ms_PC_middle_count++;
-                ms_PC_middle /= ms_PC_middle_count;
-                milliSec = time10kOperations.ElapsedMilliseconds;
-                Console.WriteLine();
-                Console.WriteLine("  Total time looping through pacman operations: {0} nanoseconds", nanoSec);
-                Console.WriteLine("  Total time looping through pacman operations: {0} milliseconds", milliSec);
-                Console.WriteLine("  Middle time pacman: {0} nanoseconds", ms_PC_middle);
-
-                time10kOperations = Stopwatch.StartNew();
-                AI(); 
-                time10kOperations.Stop();
-                nanoSec = time10kOperations.ElapsedTicks * nanosecPerTick;
-                ms_AI_middle *= ms_AI_middle_count;
-                ms_AI_middle += nanoSec;
-                ms_AI_middle_count++;
-                ms_AI_middle /= ms_AI_middle_count;
-                milliSec = time10kOperations.ElapsedMilliseconds;
-                Console.WriteLine();
-                Console.WriteLine("  Total time looping through AI operations: {0} nanoseconds", nanoSec);
-                Console.WriteLine("  Total time looping through AI operations: {0} milliseconds", milliSec);
-                Console.WriteLine("  Middle time AI: {0} nanoseconds", ms_AI_middle);
-
-                time10kOperations = Stopwatch.StartNew();
+                AI();
                 paintka();
-                time10kOperations.Stop();
-                nanoSec = time10kOperations.ElapsedTicks * nanosecPerTick;
-                ms_PT_middle *= ms_PT_middle_count;
-                ms_PT_middle += nanoSec;
-                ms_PT_middle_count++;
-                ms_PT_middle /= ms_PT_middle_count;
-                milliSec = time10kOperations.ElapsedMilliseconds;
-                Console.WriteLine();
-                Console.WriteLine("  Total time looping through PT operations: {0} nanoseconds", nanoSec);
-                Console.WriteLine("  Total time looping through PT operations: {0} milliseconds", milliSec);
-                Console.WriteLine("  Middle time PT: {0} nanoseconds", ms_PT_middle);
-                //time10kOperations.Stop();
+
             }
         }
 
@@ -377,16 +319,16 @@ namespace Varya_Corsework
                     switch (rotation)
                     {
                         case Rotation.right:
-                            if (location.X > (Field.field_size_x-1) * field.IMAGE_SIZE)
+                            if (location.X > (Field.field_size_x - 1) * field.IMAGE_SIZE)
                                 location_int.X = Field.field_size_x - 1;
                             if (location.X < 0)
                                 location_int.X = 0;
 
-                            if (location_int.X < Field.field_size_x-1 && field.field[location_int.Y, location_int.X + 1] != Field.cl.wll_ && (field.field[location_int.Y, location_int.X + 1] != Field.cl.dr__))
+                            if (location_int.X < Field.field_size_x - 1 && field.field[location_int.Y, location_int.X + 1] != Field.cl.wll_ && (field.field[location_int.Y, location_int.X + 1] != Field.cl.dr__))
                             {
                                 location = point_new;
                             }
-                            else if (location_int.X == Field.field_size_x-1 && location_int.Y == 14)
+                            else if (location_int.X == Field.field_size_x - 1 && location_int.Y == 14)
                             {
                                 if (location.X < Field.field_size_x * field.IMAGE_SIZE + field.IMAGE_SIZE / 2)
                                 {
@@ -415,18 +357,18 @@ namespace Varya_Corsework
                             }
                             else if (location_int.X == 0 && location_int.Y == 14)
                             {
-                                if (location.X > -field.IMAGE_SIZE/2)
+                                if (location.X > -field.IMAGE_SIZE / 2)
                                 {
                                     location = point_new;
                                     location_int.X = 0;
                                 }
-                                else 
+                                else
                                 {
                                     location = new Point((Field.field_size_x + 1) * field.IMAGE_SIZE - 1, 14 * field.IMAGE_SIZE);
-                                    location_int.X = Field.field_size_x-1;
+                                    location_int.X = Field.field_size_x - 1;
                                 }
                             }
-                            else if(location.X != location_int.X * field.IMAGE_SIZE)
+                            else if (location.X != location_int.X * field.IMAGE_SIZE)
                                 location = point_new;
                             break;
                     }
@@ -476,7 +418,7 @@ namespace Varya_Corsework
             left,
             up
         }
-        public Rotation rotation = Rotation.right; 
+        public Rotation rotation = Rotation.right;
         static int velocity = 4;
         public Size[] rot_vec = { new Size(new Point(velocity, 0)), new Size(new Point(0, velocity)), new Size(new Point(-velocity, 0)), new Size(new Point(0, -velocity)) };
 
