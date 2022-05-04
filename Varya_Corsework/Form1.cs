@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Text;
@@ -29,15 +30,30 @@ namespace Varya_Corsework
         }
         private async Task delayedWork()
         {
+            long nanosecPerTick = (1000L * 1000L * 1000L) / Stopwatch.Frequency;
+            long nanoSec = 0;
+            long milliSec = 0;
+            long ms_AI_middle = 0;
+            long ms_AI_middle_count = 0;
+
+            long ms_PC_middle = 0;
+            long ms_PC_middle_count = 0;
+
+            long ms_PT_middle = 0;
+            long ms_PT_middle_count = 0;
+
+
             int end_ = 0;
             while (true)
             {
-                await Task.Delay(100);
+                await Task.Delay(20);
 
-
+                Stopwatch time10kOperations = Stopwatch.StartNew();
                 //Console.WriteLine();
                 //Console.WriteLine(field.ghost_red.location_int);
                 //Console.WriteLine(field.ghost_red.location);
+
+
                 if (arrow_right)
                     end_ = field.pacman.TryGo(Pacman.Rotation.right, field);
                 else if (arrow_left)
@@ -49,11 +65,47 @@ namespace Varya_Corsework
 
                 if (end_ == -1)
                     Gameover();
-                AI();
+
+                time10kOperations.Stop();
+                nanoSec = time10kOperations.ElapsedTicks * nanosecPerTick;
+                ms_PC_middle *= ms_PC_middle_count;
+                ms_PC_middle += nanoSec;
+                ms_PC_middle_count++;
+                ms_PC_middle /= ms_PC_middle_count;
+                milliSec = time10kOperations.ElapsedMilliseconds;
+                Console.WriteLine();
+                Console.WriteLine("  Total time looping through pacman operations: {0} nanoseconds", nanoSec);
+                Console.WriteLine("  Total time looping through pacman operations: {0} milliseconds", milliSec);
+                Console.WriteLine("  Middle time pacman: {0} nanoseconds", ms_PC_middle);
+
+                time10kOperations = Stopwatch.StartNew();
+                AI(); 
+                time10kOperations.Stop();
+                nanoSec = time10kOperations.ElapsedTicks * nanosecPerTick;
+                ms_AI_middle *= ms_AI_middle_count;
+                ms_AI_middle += nanoSec;
+                ms_AI_middle_count++;
+                ms_AI_middle /= ms_AI_middle_count;
+                milliSec = time10kOperations.ElapsedMilliseconds;
+                Console.WriteLine();
+                Console.WriteLine("  Total time looping through AI operations: {0} nanoseconds", nanoSec);
+                Console.WriteLine("  Total time looping through AI operations: {0} milliseconds", milliSec);
+                Console.WriteLine("  Middle time AI: {0} nanoseconds", ms_AI_middle);
+
+                time10kOperations = Stopwatch.StartNew();
                 paintka();
-                //
-                //AI();
-                Refresh();
+                time10kOperations.Stop();
+                nanoSec = time10kOperations.ElapsedTicks * nanosecPerTick;
+                ms_PT_middle *= ms_PT_middle_count;
+                ms_PT_middle += nanoSec;
+                ms_PT_middle_count++;
+                ms_PT_middle /= ms_PT_middle_count;
+                milliSec = time10kOperations.ElapsedMilliseconds;
+                Console.WriteLine();
+                Console.WriteLine("  Total time looping through PT operations: {0} nanoseconds", nanoSec);
+                Console.WriteLine("  Total time looping through PT operations: {0} milliseconds", milliSec);
+                Console.WriteLine("  Middle time PT: {0} nanoseconds", ms_PT_middle);
+                //time10kOperations.Stop();
             }
         }
 
@@ -173,6 +225,11 @@ namespace Varya_Corsework
             if (e.KeyCode == Keys.Up && arrow_up == true)
                 arrow_up = false;*/
         }
+
+        private void pictureBox1_Click(object sender, EventArgs e)
+        {
+
+        }
     }
 
     public class Field
@@ -275,7 +332,8 @@ namespace Varya_Corsework
             left,
             up
         }
-        public Size[] rot_vec = { new Size(new Point(1, 0)), new Size(new Point(0, 1)), new Size(new Point(-1, 0)), new Size(new Point(0, -1)) };
+        static int velocity = 4;
+        public Size[] rot_vec = { new Size(new Point(velocity, 0)), new Size(new Point(0, velocity)), new Size(new Point(-velocity, 0)), new Size(new Point(0, -velocity)) };
         public Pacman()
         {
         }
@@ -306,8 +364,8 @@ namespace Varya_Corsework
         {
             changeRotation(rot);
             Point point_new = location + rot_vec[(int)rotation];
-            Console.WriteLine();
-            Console.WriteLine(point_new + " " + location_int);
+            //Console.WriteLine();
+            //Console.WriteLine(point_new + " " + location_int);
             field.field[location_int.Y, location_int.X] = Field.cl.empt;
 
             if (location.X % field.IMAGE_SIZE == 0 || location.Y % field.IMAGE_SIZE == 0)
@@ -332,7 +390,7 @@ namespace Varya_Corsework
                             {
                                 if (location.X < Field.field_size_x * field.IMAGE_SIZE + field.IMAGE_SIZE / 2)
                                 {
-                                    Console.WriteLine("Done");
+                                    //Console.WriteLine("Done");
                                     location = point_new;
                                     location_int.X = Field.field_size_x - 1;
                                 }
@@ -407,7 +465,7 @@ namespace Varya_Corsework
 
     public class Ghost
     {
-        public int speed = 1;
+        public int speed = 4;
         public Point location;
         public Point location_int;
         public Point target;
@@ -418,8 +476,10 @@ namespace Varya_Corsework
             left,
             up
         }
-        public Rotation rotation = Rotation.right;
-        public Size[] rot_vec = { new Size(new Point(1, 0)), new Size(new Point(0, 1)), new Size(new Point(-1, 0)), new Size(new Point(0, -1)) };
+        public Rotation rotation = Rotation.right; 
+        static int velocity = 4;
+        public Size[] rot_vec = { new Size(new Point(velocity, 0)), new Size(new Point(0, velocity)), new Size(new Point(-velocity, 0)), new Size(new Point(0, -velocity)) };
+
 
         public bool can_reach_door = false;
         public Condition condition = Condition.scatter;
