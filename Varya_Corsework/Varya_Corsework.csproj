@@ -113,5 +113,14 @@
   <ItemGroup>
     <None Include="Resources\Menu_type_1_inactive.png" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\pacman1.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\pacman2.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\pacman3.png" />
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

@@ -34,6 +34,7 @@ namespace Varya_Corsework
             while (true)
             {
                 await Task.Delay(20);
+                field.pacman.ChangePict();
                 if (arrow_right)
                     end_ = field.pacman.TryGo(Pacman.Rotation.right, field);
                 else if (arrow_left)
@@ -128,6 +129,10 @@ namespace Varya_Corsework
             for (int i = 0; i < field.pacman.health; i++)
             {
                 _graphics.DrawImage(Varya_Corsework.Properties.Resources.pacman, i * field.IMAGE_SIZE, 620);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                _graphics.DrawImage(field.pacman.images[i], i * field.IMAGE_SIZE + 200, 620);
             }
             Refresh();
             //_graphics.DrawImage(ghost_red.image, new Point(ghost_red.x*IMAGE_SIZE, (ghost_red.y)*IMAGE_SIZE));
@@ -262,7 +267,12 @@ namespace Varya_Corsework
 
     public class Pacman
     {
-        public Image image = Varya_Corsework.Properties.Resources.pacman;
+        /// <summary>
+        /// ОН НЕ МОЖЕТ ПОМЕНЯТЬ РОТАЦИЮ В СТОРОНУ СТЕНЫ
+        /// </summary>
+        public Image image = Varya_Corsework.Properties.Resources.pacman1;
+        public Image[] images = { Varya_Corsework.Properties.Resources.pacman1, Varya_Corsework.Properties.Resources.pacman2, Varya_Corsework.Properties.Resources.pacman3, Varya_Corsework.Properties.Resources.pacman2 };
+        public int pict_num = 0;
         public Point location;
         public Point location_int;
         public int health = 3;
@@ -285,18 +295,18 @@ namespace Varya_Corsework
             switch (rotation)
             {
                 case Rotation.right:
-                    image = Varya_Corsework.Properties.Resources.pacman;
+                    image = (Image)images[pict_num].Clone();
                     break;
                 case Rotation.left:
-                    image = Varya_Corsework.Properties.Resources.pacman;
+                    image = (Image)images[pict_num].Clone();
                     image.RotateFlip(RotateFlipType.RotateNoneFlipX);
                     break;
                 case Rotation.down:
-                    image = Varya_Corsework.Properties.Resources.pacman;
+                    image = (Image)images[pict_num].Clone();
                     image.RotateFlip(RotateFlipType.Rotate90FlipNone);
                     break;
                 case Rotation.up:
-                    image = Varya_Corsework.Properties.Resources.pacman;
+                    image = (Image)images[pict_num].Clone();
                     image.RotateFlip(RotateFlipType.Rotate90FlipNone);
                     image.RotateFlip(RotateFlipType.RotateNoneFlipXY);
                     break;
@@ -306,8 +316,8 @@ namespace Varya_Corsework
         {
             changeRotation(rot);
             Point point_new = location + rot_vec[(int)rotation];
-            //Console.WriteLine();
-            //Console.WriteLine(point_new + " " + location_int);
+            Console.WriteLine();
+            Console.WriteLine(point_new + " " + location_int);
             field.field[location_int.Y, location_int.X] = Field.cl.empt;
 
             if (location.X % field.IMAGE_SIZE == 0 || location.Y % field.IMAGE_SIZE == 0)
@@ -338,7 +348,7 @@ namespace Varya_Corsework
                                 }
                                 else
                                 {
-                                    location = new Point(-field.IMAGE_SIZE + 1, 14 * field.IMAGE_SIZE);
+                                    location = new Point(-field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
                                     location_int.X = 0;
                                 }
                             }
@@ -364,7 +374,7 @@ namespace Varya_Corsework
                                 }
                                 else
                                 {
-                                    location = new Point((Field.field_size_x + 1) * field.IMAGE_SIZE - 1, 14 * field.IMAGE_SIZE);
+                                    location = new Point((Field.field_size_x + 1) * field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
                                     location_int.X = Field.field_size_x - 1;
                                 }
                             }
@@ -403,6 +413,11 @@ namespace Varya_Corsework
 
             return 0;
         }
+        public void ChangePict()
+        {
+            image = images[pict_num];
+            pict_num = (pict_num + 1 == 4 ? 0 : pict_num + 1);
+        }
     }
 
     public class Ghost
@@ -419,7 +434,7 @@ namespace Varya_Corsework
             up
         }
         public Rotation rotation = Rotation.right;
-        static int velocity = 4;
+        static int velocity = 2;
         public Size[] rot_vec = { new Size(new Point(velocity, 0)), new Size(new Point(0, velocity)), new Size(new Point(-velocity, 0)), new Size(new Point(0, -velocity)) };
 
 
