@@ -23,6 +23,7 @@ namespace Varya_Corsework
         bool arrow_left = false;
         bool arrow_down = false;
         bool arrow_up = false;
+        long time = 0;
 
         private void AI()
         {
@@ -34,7 +35,7 @@ namespace Varya_Corsework
             while (true)
             {
                 await Task.Delay(20);
-                field.pacman.ChangePict();
+                time += 20;
                 if (arrow_right)
                     end_ = field.pacman.TryGo(Pacman.Rotation.right, field);
                 else if (arrow_left)
@@ -43,6 +44,15 @@ namespace Varya_Corsework
                     end_ = field.pacman.TryGo(Pacman.Rotation.down, field);
                 else if (arrow_up)
                     end_ = field.pacman.TryGo(Pacman.Rotation.up, field);
+                field.pacman.ChangePict();
+                field.setScore();
+
+                if (time == 5000)
+                    foreach (var ghost in field.ghosts)
+                    {
+                        ghost.condition = Ghost.Condition.chase;
+                        ghost.rot_vec = (Size[])Ghost.rot_vec_cs;
+                    }
 
                 if (end_ == -1)
                     Gameover();
@@ -82,15 +92,20 @@ namespace Varya_Corsework
 
         private void init_field()
         {
+            //
+            //public Image image = Varya_Corsework.Properties.Resources.ghost_pink;
             _graphics.Clear(Color.Black);
             field.pacman.location = new Point(0, 14 * field.IMAGE_SIZE);
             field.pacman.location_int = new Point(0, 14);
-            field.ghost_red.location = new Point(13 * field.IMAGE_SIZE, 12 * field.IMAGE_SIZE);
-            field.ghost_red.location_int = new Point(13, 14);
-            field.ghost_pink.location = new Point(14 * field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
-            field.ghost_pink.location_int = new Point(14, 14);
-            field.ghost_pink.can_reach_door = true;
-
+            field.ghosts[(int)Field.ghost_num.Red].location = new Point(13 * field.IMAGE_SIZE, 12 * field.IMAGE_SIZE);
+            field.ghosts[(int)Field.ghost_num.Red].location_int = new Point(13, 14);
+            field.ghosts[(int)Field.ghost_num.Red].scatter_point = new Point(Field.field_size_x - 3, -2);
+            field.ghosts[(int)Field.ghost_num.Red].image = Varya_Corsework.Properties.Resources.ghost_red;
+            field.ghosts[(int)Field.ghost_num.Pink].location = new Point(14 * field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
+            field.ghosts[(int)Field.ghost_num.Pink].location_int = new Point(14, 14);
+            field.ghosts[(int)Field.ghost_num.Pink].can_reach_door = true;
+            field.ghosts[(int)Field.ghost_num.Pink].scatter_point = new Point(2, -2);
+            field.ghosts[(int)Field.ghost_num.Pink].image = Varya_Corsework.Properties.Resources.ghost_pink;
             paintka();
         }
 
@@ -123,8 +138,8 @@ namespace Varya_Corsework
                 }
 
             _graphics.DrawImage(field.pacman.image, field.pacman.location);
-            _graphics.DrawImage(field.ghost_pink.image, field.ghost_pink.location);
-            _graphics.DrawImage(field.ghost_red.image, field.ghost_red.location);
+            foreach (var ghost in field.ghosts)
+                _graphics.DrawImage(ghost.image, ghost.location);
 
             for (int i = 0; i < field.pacman.health; i++)
             {
@@ -134,6 +149,7 @@ namespace Varya_Corsework
             {
                 _graphics.DrawImage(field.pacman.images[i], i * field.IMAGE_SIZE + 200, 620);
             }
+            _graphics.DrawString(field.score_st, new System.Drawing.Font("Impact", 18), new System.Drawing.SolidBrush(System.Drawing.Color.Yellow), new Point(490, 615));
             Refresh();
             //_graphics.DrawImage(ghost_red.image, new Point(ghost_red.x*IMAGE_SIZE, (ghost_red.y)*IMAGE_SIZE));
         }
@@ -188,28 +204,34 @@ namespace Varya_Corsework
         public static int field_size_x = 28;
         public static int field_size_y = 31;
         public int IMAGE_SIZE = 20; // размер спрайта
-        public Ghost_RED ghost_red = new Ghost_RED();
-        public Ghost_PINK ghost_pink = new Ghost_PINK();
+        public int score = 0;
+        public string score_st = "0";
+        public int dots = 284;
+        public int boosts = 4;
 
         public Pacman pacman = new Pacman();
         //Graph graph = new Graph();
 
         Point orange_scatter = new Point(0, field_size_y);
-        Point pink_scatter = new Point(2, -2);
-        Point red_scatter = new Point(field_size_x - 3, -2);
+
         Point blue_scatter = new Point(field_size_x - 1, field_size_y);
+
+        public enum ghost_num : int
+        {
+            Red,
+            Pink,
+            Orange,
+            Blue
+        };
+
+        public Ghost[] ghosts = { new Ghost_RED(), new Ghost_PINK() };
 
 
         public bool is_intersection()
         {
-            if (pacman.location.Equals(ghost_red.location))
-                return true;
-            if (pacman.location.Equals(ghost_pink.location))
-                return true;
-            /*if (pacman.x == ghost_blue.x && pacman.y == ghost_blue.y)
-                return true;
-            if (pacman.x == ghost_orange.x && pacman.y == ghost_orange.y)
-                return true;*/
+            foreach (var i in ghosts)
+                if (i.location.Equals(pacman.location) && i.condition != Ghost.Condition.frightened)
+                    return true;
             return false;
         }
 
@@ -258,10 +280,47 @@ namespace Varya_Corsework
 
         public void setTargets()
         {
-            ghost_pink.ChangeWay(this, pink_scatter);
-            ghost_pink.TryGo(this);
-            ghost_red.ChangeWay(this, red_scatter);
-            ghost_red.TryGo(this);
+            for(int i = 0; i < ghosts.Length; i++)
+            {
+                ghosts[i].SetCells(i, this);
+                switch (ghosts[i].condition)
+                {
+                    case Ghost.Condition.scatter:
+                        ghosts[i].ChangeWay(this, ghosts[i].scatter_point);
+                        break;
+                    case Ghost.Condition.frightened:
+                        ghosts[i].ChangeWay(this, ghosts[i].frigtened_point);
+                        break;
+                    case Ghost.Condition.chase:
+                        ghosts[i].ChangeWay(this, ghosts[i].target_point);
+                        break;
+                }
+                ghosts[i].TryGo(this);
+            }
+        }
+        public void setScore()
+        {
+            int dot_real = 0;
+            int boost_real = 0;
+            foreach (var i in field)
+            {
+                if (i == cl.dot_)
+                    dot_real++;
+                if (i == cl.bst_)
+                    boost_real++;
+            }
+            if (dots != dot_real)
+            {
+                score += (dots - dot_real) * 10;
+                dots = dot_real;
+                score_st = String.Format("{0}", score);
+            }
+            if (boosts != boost_real)
+            {
+                score += (boosts - boost_real) * 50;
+                boosts = boost_real;
+                score_st = String.Format("{0}", score);
+            }
         }
     }
 
@@ -272,6 +331,8 @@ namespace Varya_Corsework
         /// </summary>
         public Image image = Varya_Corsework.Properties.Resources.pacman1;
         public Image[] images = { Varya_Corsework.Properties.Resources.pacman1, Varya_Corsework.Properties.Resources.pacman2, Varya_Corsework.Properties.Resources.pacman3, Varya_Corsework.Properties.Resources.pacman2 };
+        public Image[] images_stock = { Varya_Corsework.Properties.Resources.pacman1, Varya_Corsework.Properties.Resources.pacman2, Varya_Corsework.Properties.Resources.pacman3, Varya_Corsework.Properties.Resources.pacman2 };
+
         public int pict_num = 0;
         public Point location;
         public Point location_int;
@@ -289,35 +350,51 @@ namespace Varya_Corsework
         public Pacman()
         {
         }
-        public void changeRotation(Rotation rot)
+        public void changeRotation(Rotation rot, Field field)
         {
-            rotation = rot;
-            switch (rotation)
+            if (location.X % field.IMAGE_SIZE == 0 && location.Y % field.IMAGE_SIZE == 0)
             {
-                case Rotation.right:
-                    image = (Image)images[pict_num].Clone();
-                    break;
-                case Rotation.left:
-                    image = (Image)images[pict_num].Clone();
-                    image.RotateFlip(RotateFlipType.RotateNoneFlipX);
-                    break;
-                case Rotation.down:
-                    image = (Image)images[pict_num].Clone();
-                    image.RotateFlip(RotateFlipType.Rotate90FlipNone);
-                    break;
-                case Rotation.up:
-                    image = (Image)images[pict_num].Clone();
-                    image.RotateFlip(RotateFlipType.Rotate90FlipNone);
-                    image.RotateFlip(RotateFlipType.RotateNoneFlipXY);
-                    break;
+                rotation = rot;
+                switch (rotation)
+                {
+                    case Rotation.right:
+                        for (int i = 0; i < 4; i++)
+                        {
+                            images[i] = (Image)images_stock[i].Clone();
+                        }
+                        break;
+                    case Rotation.left:
+                        for (int i = 0; i < 4; i++)
+                        {
+                            images[i] = (Image)images_stock[i].Clone();
+                            images[i].RotateFlip(RotateFlipType.RotateNoneFlipX);
+                        }
+                        break;
+                    case Rotation.down:
+                        for (int i = 0; i < 4; i++)
+                        {
+                            images[i] = (Image)images_stock[i].Clone();
+                            images[i].RotateFlip(RotateFlipType.Rotate90FlipNone);
+                        }
+                        break;
+                    case Rotation.up:
+                        for (int i = 0; i < 4; i++)
+                        {
+                            images[i] = (Image)images_stock[i].Clone();
+                            images[i].RotateFlip(RotateFlipType.Rotate90FlipNone);
+                            images[i].RotateFlip(RotateFlipType.RotateNoneFlipXY);
+                        }
+                        break;
+                }
             }
         }
         public int TryGo(Rotation rot, Field field)
         {
-            changeRotation(rot);
+            changeRotation(rot, field);
             Point point_new = location + rot_vec[(int)rotation];
-            Console.WriteLine();
-            Console.WriteLine(point_new + " " + location_int);
+            //Console.WriteLine();
+            //Console.WriteLine(point_new + " " + location_int);
+            //Console.WriteLine(pict_num);
             field.field[location_int.Y, location_int.X] = Field.cl.empt;
 
             if (location.X % field.IMAGE_SIZE == 0 || location.Y % field.IMAGE_SIZE == 0)
@@ -422,10 +499,15 @@ namespace Varya_Corsework
 
     public class Ghost
     {
+        public Image image;
         public int speed = 4;
         public Point location;
         public Point location_int;
-        public Point target;
+        public Point target_point;
+        public Point scatter_point;
+        public Point frigtened_point;
+        public Random rnd = new Random();
+
         public enum Rotation
         {
             right,
@@ -434,9 +516,11 @@ namespace Varya_Corsework
             up
         }
         public Rotation rotation = Rotation.right;
-        static int velocity = 2;
-        public Size[] rot_vec = { new Size(new Point(velocity, 0)), new Size(new Point(0, velocity)), new Size(new Point(-velocity, 0)), new Size(new Point(0, -velocity)) };
-
+        static int velocity_sc = 2;
+        static int velocity_cs = 4;
+        public static Size[] rot_vec_sc = { new Size(new Point(velocity_sc, 0)), new Size(new Point(0, velocity_sc)), new Size(new Point(-velocity_sc, 0)), new Size(new Point(0, -velocity_sc)) };
+        public static Size[] rot_vec_cs = { new Size(new Point(velocity_cs, 0)), new Size(new Point(0, velocity_cs)), new Size(new Point(-velocity_cs, 0)), new Size(new Point(0, -velocity_cs)) };
+        public Size[] rot_vec = (Size[]) rot_vec_cs.Clone();
 
         public bool can_reach_door = false;
         public Condition condition = Condition.scatter;
@@ -585,16 +669,27 @@ namespace Varya_Corsework
                     rotation = Rotation.right;
             }
         }
+
+        public void SetCells(int ghost_num, Field fld)
+        {
+            frigtened_point = new Point(rnd.Next(-1000, 1000), rnd.Next(-1000, 1000));
+            if (ghost_num == (int)Field.ghost_num.Red)
+            {
+                target_point = fld.pacman.location_int;
+            }
+            if (ghost_num == (int)Field.ghost_num.Pink)
+            {
+                Size sz = new Size(fld.pacman.rot_vec[(int)fld.pacman.rotation].Width * 4, fld.pacman.rot_vec[(int)fld.pacman.rotation].Height * 4);
+                target_point = fld.pacman.location_int + sz;
+            }
+        }
     }
 
     public class Ghost_RED : Ghost
     {
-        public Image image = Varya_Corsework.Properties.Resources.ghost_red;
-
     }
 
     public class Ghost_PINK : Ghost
     {
-        public Image image = Varya_Corsework.Properties.Resources.ghost_pink;
     }
 }
