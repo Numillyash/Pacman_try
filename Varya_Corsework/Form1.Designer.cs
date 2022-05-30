@@ -46,10 +46,10 @@ namespace Varya_Corsework
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(560, 640);
+            this.ClientSize = new System.Drawing.Size(540, 640);
             this.Controls.Add(this.pictureBox1);
-            this.MaximumSize = new System.Drawing.Size(576, 679);
-            this.MinimumSize = new System.Drawing.Size(576, 679);
+            this.MaximumSize = new System.Drawing.Size(556, 679);
+            this.MinimumSize = new System.Drawing.Size(556, 679);
             this.Name = "Form1";
             this.Text = "Pacman";
             this.Load += new System.EventHandler(this.Form1_Load);

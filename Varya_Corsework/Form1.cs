@@ -24,6 +24,7 @@ namespace Varya_Corsework
         bool arrow_down = false;
         bool arrow_up = false;
         long time = 0;
+        bool GameStop = false;
 
         private void AI()
         {
@@ -32,10 +33,10 @@ namespace Varya_Corsework
         private async Task delayedWork()
         {
             int end_ = 0;
-            while (true)
+            while (!GameStop)
             {
-                await Task.Delay(20);
-                time += 20;
+                await Task.Delay(40);
+                time += 40;
                 if (arrow_right)
                     end_ = field.pacman.TryGo(Pacman.Rotation.right, field);
                 else if (arrow_left)
@@ -47,16 +48,67 @@ namespace Varya_Corsework
                 field.pacman.ChangePict();
                 field.setScore();
 
-                if (time == 5000)
+                if (time % 27000 >= 5000)
                     foreach (var ghost in field.ghosts)
                     {
+                        if (ghost.location.X % 4 != 0)
+                            ghost.location.X -= ghost.location.X % 4;
+                        if (ghost.location.Y % 4 != 0)
+                            ghost.location.Y -= ghost.location.Y % 4;
+                        if (ghost.condition != Ghost.Condition.chase)
+                            switch (ghost.rotation)
+                            {
+                                case Ghost.Rotation.right:
+                                    ghost.rotation = Ghost.Rotation.left;
+                                    break;
+                                case Ghost.Rotation.left:
+                                    ghost.rotation = Ghost.Rotation.right;
+                                    break;
+                                case Ghost.Rotation.up:
+                                    ghost.rotation = Ghost.Rotation.down;
+                                    break;
+                                case Ghost.Rotation.down:
+                                    ghost.rotation = Ghost.Rotation.up;
+                                    break;
+                            }
                         ghost.condition = Ghost.Condition.chase;
                         ghost.rot_vec = (Size[])Ghost.rot_vec_cs;
+                        
                     }
+                else
+                    foreach (var ghost in field.ghosts)
+                    {
+                        if (ghost.condition != Ghost.Condition.scatter)
+                            switch (ghost.rotation)
+                            {
+                                case Ghost.Rotation.right:
+                                    ghost.rotation = Ghost.Rotation.left;
+                                    break;
+                                case Ghost.Rotation.left:
+                                    ghost.rotation = Ghost.Rotation.right;
+                                    break;
+                                case Ghost.Rotation.up:
+                                    ghost.rotation = Ghost.Rotation.down;
+                                    break;
+                                case Ghost.Rotation.down:
+                                    ghost.rotation = Ghost.Rotation.up;
+                                    break;
+                            }
+                        ghost.condition = Ghost.Condition.scatter;
+                        ghost.rot_vec = (Size[])Ghost.rot_vec_sc;
+                    }
+
+                Console.WriteLine(field.dots + "\n");
+
+                if (field.dots <= 279 - 30)
+                    field.ghosts[(int)Field.ghost_num.Blue].can_reach_door = true;
+                if (field.dots <= 279 - 93)
+                    field.ghosts[(int)Field.ghost_num.Orange].can_reach_door = true;
 
                 if (end_ == -1)
                     Gameover();
                 AI();
+
                 paintka();
 
             }
@@ -65,6 +117,7 @@ namespace Varya_Corsework
         private void Gameover()
         {
             Console.WriteLine("Gameover!");
+            GameStop = true;
         }
 
         //This could be a button click event handler or the like */
@@ -95,17 +148,32 @@ namespace Varya_Corsework
             //
             //public Image image = Varya_Corsework.Properties.Resources.ghost_pink;
             _graphics.Clear(Color.Black);
+            //
             field.pacman.location = new Point(0, 14 * field.IMAGE_SIZE);
             field.pacman.location_int = new Point(0, 14);
-            field.ghosts[(int)Field.ghost_num.Red].location = new Point(13 * field.IMAGE_SIZE, 12 * field.IMAGE_SIZE);
-            field.ghosts[(int)Field.ghost_num.Red].location_int = new Point(13, 14);
+            //
+            field.ghosts[(int)Field.ghost_num.Red].location = new Point(13 * field.IMAGE_SIZE, 11 * field.IMAGE_SIZE);
+            field.ghosts[(int)Field.ghost_num.Red].location_int = new Point(13, 11);
             field.ghosts[(int)Field.ghost_num.Red].scatter_point = new Point(Field.field_size_x - 3, -2);
             field.ghosts[(int)Field.ghost_num.Red].image = Varya_Corsework.Properties.Resources.ghost_red;
-            field.ghosts[(int)Field.ghost_num.Pink].location = new Point(14 * field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
-            field.ghosts[(int)Field.ghost_num.Pink].location_int = new Point(14, 14);
+            //
+            field.ghosts[(int)Field.ghost_num.Pink].location = new Point(13 * field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
+            field.ghosts[(int)Field.ghost_num.Pink].location_int = new Point(13, 14);
             field.ghosts[(int)Field.ghost_num.Pink].can_reach_door = true;
             field.ghosts[(int)Field.ghost_num.Pink].scatter_point = new Point(2, -2);
             field.ghosts[(int)Field.ghost_num.Pink].image = Varya_Corsework.Properties.Resources.ghost_pink;
+            //
+            field.ghosts[(int)Field.ghost_num.Orange].location = new Point(14 * field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
+            field.ghosts[(int)Field.ghost_num.Orange].location_int = new Point(14, 14);
+            field.ghosts[(int)Field.ghost_num.Orange].can_reach_door = false;
+            field.ghosts[(int)Field.ghost_num.Orange].scatter_point = new Point(-2, Field.field_size_y + 2);
+            field.ghosts[(int)Field.ghost_num.Orange].image = Varya_Corsework.Properties.Resources.ghost_orange;
+            //
+            field.ghosts[(int)Field.ghost_num.Blue].location = new Point(12 * field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
+            field.ghosts[(int)Field.ghost_num.Blue].location_int = new Point(12, 14);
+            field.ghosts[(int)Field.ghost_num.Blue].can_reach_door = false;
+            field.ghosts[(int)Field.ghost_num.Blue].scatter_point = new Point(Field.field_size_x + 1, Field.field_size_y+2);
+            field.ghosts[(int)Field.ghost_num.Blue].image = Varya_Corsework.Properties.Resources.ghost_blue;
             paintka();
         }
 
@@ -174,7 +242,7 @@ namespace Varya_Corsework
                 arrow_down = true;
             else if (e.KeyCode == Keys.Up && arrow_up == false)
                 arrow_up = true;
-            Console.WriteLine(e.KeyCode);
+            //Console.WriteLine(e.KeyCode);
         }
 
         private void Form1_KeyUp(object sender, KeyEventArgs e)
@@ -201,7 +269,7 @@ namespace Varya_Corsework
         public Image dot_image = Varya_Corsework.Properties.Resources.dot_im;
         public Image door_image = Varya_Corsework.Properties.Resources.door_im;
         public Image boost_image = Varya_Corsework.Properties.Resources.boost_im;
-        public static int field_size_x = 28;
+        public static int field_size_x = 27;
         public static int field_size_y = 31;
         public int IMAGE_SIZE = 20; // размер спрайта
         public int score = 0;
@@ -210,11 +278,6 @@ namespace Varya_Corsework
         public int boosts = 4;
 
         public Pacman pacman = new Pacman();
-        //Graph graph = new Graph();
-
-        Point orange_scatter = new Point(0, field_size_y);
-
-        Point blue_scatter = new Point(field_size_x - 1, field_size_y);
 
         public enum ghost_num : int
         {
@@ -224,7 +287,7 @@ namespace Varya_Corsework
             Blue
         };
 
-        public Ghost[] ghosts = { new Ghost_RED(), new Ghost_PINK() };
+        public Ghost[] ghosts = { new Ghost(), new Ghost(), new Ghost(), new Ghost() };
 
 
         public bool is_intersection()
@@ -245,42 +308,42 @@ namespace Varya_Corsework
         };
         public cl[,] field =
         {
-            { cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_ },
-            { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
-            { cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_ },
-            { cl.wll_, cl.bst_, cl.wll_, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.wll_, cl.bst_, cl.wll_ },
-            { cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_ },
-            { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
-            { cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_ },
-            { cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_ },
-            { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
-            { cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_ },
-            { cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt },
-            { cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt },
-            { cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.dr__, cl.dr__, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt },
-            { cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_ },
-            { cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt },
-            { cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_ },
-            { cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt },
-            { cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt },
-            { cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt },
-            { cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_ },
-            { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
-            { cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_ },
-            { cl.wll_, cl.bst_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.bst_, cl.wll_ },
-            { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
-            { cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_ },
-            { cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_ },
-            { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
-            { cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_ },
-            { cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_ },
-            { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
-            { cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_ }
+            { cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_ },
+            { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
+            { cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_ },
+            { cl.wll_, cl.bst_, cl.wll_, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.wll_, cl.bst_, cl.wll_ },
+            { cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_ },
+            { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
+            { cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_ },
+            { cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_ },
+            { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
+            { cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_ },
+            { cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt },
+            { cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt },
+            { cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.dr__, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt },
+            { cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.empt, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_ },
+            { cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt },
+            { cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_ },
+            { cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt },
+            { cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt },
+            { cl.empt, cl.empt, cl.empt, cl.empt, cl.empt, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.empt, cl.empt, cl.empt, cl.empt, cl.empt },
+            { cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_ },
+            { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
+            { cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_ },
+            { cl.wll_, cl.bst_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.bst_, cl.wll_ },
+            { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
+            { cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_ },
+            { cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_ },
+            { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_, cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
+            { cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_ },
+            { cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_, cl.dot_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.dot_, cl.wll_ },
+            { cl.wll_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.dot_, cl.wll_ },
+            { cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_, cl.wll_ }
         };
 
         public void setTargets()
         {
-            for(int i = 0; i < ghosts.Length; i++)
+            for (int i = 0; i < ghosts.Length; i++)
             {
                 ghosts[i].SetCells(i, this);
                 switch (ghosts[i].condition)
@@ -417,7 +480,7 @@ namespace Varya_Corsework
                             }
                             else if (location_int.X == Field.field_size_x - 1 && location_int.Y == 14)
                             {
-                                if (location.X < Field.field_size_x * field.IMAGE_SIZE + field.IMAGE_SIZE / 2)
+                                if (location.X < Field.field_size_x * field.IMAGE_SIZE)
                                 {
                                     //Console.WriteLine("Done");
                                     location = point_new;
@@ -451,7 +514,7 @@ namespace Varya_Corsework
                                 }
                                 else
                                 {
-                                    location = new Point((Field.field_size_x + 1) * field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
+                                    location = new Point((Field.field_size_x) * field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
                                     location_int.X = Field.field_size_x - 1;
                                 }
                             }
@@ -520,7 +583,7 @@ namespace Varya_Corsework
         static int velocity_cs = 4;
         public static Size[] rot_vec_sc = { new Size(new Point(velocity_sc, 0)), new Size(new Point(0, velocity_sc)), new Size(new Point(-velocity_sc, 0)), new Size(new Point(0, -velocity_sc)) };
         public static Size[] rot_vec_cs = { new Size(new Point(velocity_cs, 0)), new Size(new Point(0, velocity_cs)), new Size(new Point(-velocity_cs, 0)), new Size(new Point(0, -velocity_cs)) };
-        public Size[] rot_vec = (Size[]) rot_vec_cs.Clone();
+        public Size[] rot_vec = (Size[])rot_vec_cs.Clone();
 
         public bool can_reach_door = false;
         public Condition condition = Condition.scatter;
@@ -536,11 +599,100 @@ namespace Varya_Corsework
         public int TryGo(Field field)
         {
             Point point_new = location + rot_vec[(int)rotation];
-            if (location.X % field.IMAGE_SIZE == 0 && location.Y % field.IMAGE_SIZE == 0)
+            location_int.X = location.X / field.IMAGE_SIZE + ((location.X % field.IMAGE_SIZE) > field.IMAGE_SIZE / 2 ? 1 : 0);
+            location_int.Y = location.Y / field.IMAGE_SIZE + ((location.Y % field.IMAGE_SIZE) > field.IMAGE_SIZE / 2 ? 1 : 0);
+            if (location.X % field.IMAGE_SIZE == 0 || location.Y % field.IMAGE_SIZE == 0)
             {
-                location_int.X = location.X / field.IMAGE_SIZE;
-                location_int.Y = location.Y / field.IMAGE_SIZE;
                 switch (rotation)
+                {
+                    case Rotation.right:
+                        if (location.X > (Field.field_size_x - 1) * field.IMAGE_SIZE)
+                            location_int.X = Field.field_size_x - 1;
+                        if (location.X < 0)
+                            location_int.X = 0;
+
+                        if (location_int.X < Field.field_size_x - 1 && field.field[location_int.Y, location_int.X + 1] != Field.cl.wll_ && (field.field[location_int.Y, location_int.X + 1] != Field.cl.dr__ || can_reach_door))
+                        {
+                            location = point_new;
+                        }
+                        else if (location_int.X == Field.field_size_x - 1 && location_int.Y == 14)
+                        {
+                            if (location.X < Field.field_size_x * field.IMAGE_SIZE)
+                            {
+                                //Console.WriteLine("Done");
+                                location = point_new;
+                                location_int.X = Field.field_size_x - 1;
+                            }
+                            else
+                            {
+                                location = new Point(-field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
+                                location_int.X = 0;
+                            }
+                        }
+                        else if (location.X != location_int.X * field.IMAGE_SIZE)
+                            location = point_new;
+                        break;
+                    case Rotation.left:
+                        if (location.X < 0)
+                            location_int.X = 0;
+                        if (location.X > (Field.field_size_x - 1) * field.IMAGE_SIZE)
+                            location_int.X = Field.field_size_x - 1;
+
+                        if (location_int.X > 0 && field.field[location_int.Y, location_int.X - 1] != Field.cl.wll_ && (field.field[location_int.Y, location_int.X - 1] != Field.cl.dr__ || can_reach_door))
+                        {
+                            location = point_new;
+                        }
+                        else if (location_int.X == 0 && location_int.Y == 14)
+                        {
+                            if (location.X > -field.IMAGE_SIZE / 2)
+                            {
+                                location = point_new;
+                                location_int.X = 0;
+                            }
+                            else
+                            {
+                                location = new Point((Field.field_size_x) * field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
+                                location_int.X = Field.field_size_x - 1;
+                            }
+                        }
+                        else if (location.X != location_int.X * field.IMAGE_SIZE)
+                            location = point_new;
+                        break;
+                    case Rotation.up:
+                        if (location_int.Y - 1 > 0 && field.field[location_int.Y - 1, location_int.X] != Field.cl.wll_ && (field.field[location_int.Y - 1, location_int.X] != Field.cl.dr__ || can_reach_door))
+                        {
+                            location = point_new;
+                        }
+                        break;
+                    case Rotation.down:
+                        if (location_int.Y + 1 < Field.field_size_y && field.field[location_int.Y + 1, location_int.X] != Field.cl.wll_ && (field.field[location_int.Y + 1, location_int.X] != Field.cl.dr__ || can_reach_door))
+                        {
+                            location = point_new;
+                        }
+                        break;
+                }
+                if (location.X % field.IMAGE_SIZE == 0)
+                    switch (rotation)
+                    {
+                        case Rotation.up:
+                            if (location_int.Y - 1 > 0 && field.field[location_int.Y - 1, location_int.X] != Field.cl.wll_ && (field.field[location_int.Y - 1, location_int.X] != Field.cl.dr__ || can_reach_door))
+                            {
+                                location = point_new;
+                            }
+                            else if (location.Y != location_int.Y * field.IMAGE_SIZE)
+                                location = point_new;
+                            break;
+                        case Rotation.down:
+                            if (location_int.Y + 1 < Field.field_size_y && field.field[location_int.Y + 1, location_int.X] != Field.cl.wll_ && (field.field[location_int.Y + 1, location_int.X] != Field.cl.dr__ || can_reach_door))
+                            {
+                                location = point_new;
+                            }
+                            else if (location.Y != location_int.Y * field.IMAGE_SIZE)
+                                location = point_new;
+                            break;
+                    }
+
+                /*switch (rotation)
                 {
                     case Rotation.right:
                         if (location_int.X < Field.field_size_x && field.field[location_int.Y, location_int.X + 1] != Field.cl.wll_ && (field.field[location_int.Y, location_int.X + 1] != Field.cl.dr__ || can_reach_door))
@@ -574,13 +726,14 @@ namespace Varya_Corsework
                             location = point_new;
                         }
                         break;
-                }
+                }*/
             }
             else
             {
                 location.X = point_new.X % (Field.field_size_x * field.IMAGE_SIZE);
                 location.Y = point_new.Y;
             }
+            //Console.WriteLine("Location_after_move: " + location_int + " Location_after_move: " + location);
 
             return 0;
         }
@@ -641,15 +794,15 @@ namespace Varya_Corsework
                     rast_up = int.MaxValue;
                 }
 
-                if (field.field[location_int.Y + 1, location_int.X] == Field.cl.wll_)
+                if (field.field[location_int.Y + 1, location_int.X] == Field.cl.wll_ || field.field[location_int.Y + 1, location_int.X] == Field.cl.dr__)
                 {
                     rast_down = int.MaxValue;
                 }
-                if (field.field[location_int.Y, location_int.X - 1] == Field.cl.wll_)
+                if (location_int.X != 0 && field.field[location_int.Y, location_int.X - 1] == Field.cl.wll_)
                 {
                     rast_left = int.MaxValue;
                 }
-                if (field.field[location_int.Y, location_int.X + 1] == Field.cl.wll_)
+                if (location_int.X != Field.field_size_x && field.field[location_int.Y, location_int.X + 1] == Field.cl.wll_)
                 {
                     rast_right = int.MaxValue;
                 }
@@ -667,6 +820,9 @@ namespace Varya_Corsework
                     rotation = Rotation.down;
                 else
                     rotation = Rotation.right;
+
+                //Console.WriteLine("Left: " + rast_left + " Right: " + rast_right + " Up: " + rast_up + " Down: " + rast_down);
+                //Console.WriteLine("Location: " + location_int + " Target: " + target + " Rotation: " + rotation);
             }
         }
 
@@ -679,17 +835,23 @@ namespace Varya_Corsework
             }
             if (ghost_num == (int)Field.ghost_num.Pink)
             {
-                Size sz = new Size(fld.pacman.rot_vec[(int)fld.pacman.rotation].Width * 4, fld.pacman.rot_vec[(int)fld.pacman.rotation].Height * 4);
+                Size sz = new Size(fld.pacman.rot_vec[(int)fld.pacman.rotation].Width, fld.pacman.rot_vec[(int)fld.pacman.rotation].Height);
                 target_point = fld.pacman.location_int + sz;
             }
+            if (ghost_num == (int)Field.ghost_num.Orange)
+            {
+                if (distance_to_target(location, fld.pacman.location) > 8)
+                    target_point = fld.pacman.location_int;
+                else
+                    target_point = scatter_point;
+            }
+            if (ghost_num == (int)Field.ghost_num.Blue)
+            {
+                Size sz = new Size(fld.pacman.rot_vec[(int)fld.pacman.rotation].Width / 2, fld.pacman.rot_vec[(int)fld.pacman.rotation].Height / 2);
+                target_point = ((fld.pacman.location_int + sz) - new Size(fld.ghosts[(int)Field.ghost_num.Red].location_int.X, fld.ghosts[(int)Field.ghost_num.Red].location_int.Y));
+                target_point.X += fld.pacman.location_int.X;
+                target_point.Y += fld.pacman.location_int.Y;
+            }
         }
-    }
-
-    public class Ghost_RED : Ghost
-    {
-    }
-
-    public class Ghost_PINK : Ghost
-    {
     }
 }
