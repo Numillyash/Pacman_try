@@ -466,7 +466,7 @@ namespace Varya_Corsework
             arrow_left = false;
             arrow_right = false;
             arrow_up = false;
-            enter = false;S
+            enter = false;
             escape = false;
 
             if (e.KeyCode == Keys.Enter)
