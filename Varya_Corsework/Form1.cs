@@ -812,7 +812,6 @@ namespace Varya_Corsework
     public class Ghost
     {
         public Image image;
-        public int speed = 4;
         public Point location;
         public Point location_int;
         public Point target_point;
