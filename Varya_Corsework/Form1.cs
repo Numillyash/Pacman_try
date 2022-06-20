@@ -95,8 +95,8 @@ namespace Varya_Corsework
                             end_ = field.pacman.TryGo(Pacman.Rotation.down, field);
                         else if (arrow_up)
                             end_ = field.pacman.TryGo(Pacman.Rotation.up, field);
-                        
-                        if (field.is_intersection())
+
+                        if (end_ == -1)
                         {
                             Gameover();
                             continue;
@@ -111,7 +111,7 @@ namespace Varya_Corsework
                         else if (arrow_up)
                             end_ = field.pacman.TryGo(Pacman.Rotation.up, field);
 
-                        if (field.is_intersection())
+                        if (end_ == -1)
                         {
                             Gameover();
                             continue;
@@ -201,7 +201,10 @@ namespace Varya_Corsework
                         }
 
                         if (end_ == -1)
-                            Gameover();
+                        {
+                            Gameover(); 
+                            continue;
+                        }
                         AI();
 
                         paintka();
@@ -394,11 +397,11 @@ namespace Varya_Corsework
             {
                 _graphics.DrawString("This game is created by \nBaranova Varya\nGroup: 4851001/10001", new System.Drawing.Font(pfc.Families[0], 18), new System.Drawing.SolidBrush(System.Drawing.Color.Yellow), new Point(100, 100));
             }
-            else if (menu_type == 2) 
-            { 
-                _graphics.DrawString("You lose!\nPress Esc to exit", new System.Drawing.Font(pfc.Families[0], 18), new System.Drawing.SolidBrush(System.Drawing.Color.Yellow), new Point(100, 100)); 
+            else if (menu_type == 2)
+            {
+                _graphics.DrawString("You lose!\nPress Esc to exit", new System.Drawing.Font(pfc.Families[0], 18), new System.Drawing.SolidBrush(System.Drawing.Color.Yellow), new Point(100, 100));
             }
-            else if (menu_type == 3) 
+            else if (menu_type == 3)
             {
                 _graphics.DrawString("You win!\nPress Esc to exit", new System.Drawing.Font(pfc.Families[0], 18), new System.Drawing.SolidBrush(System.Drawing.Color.Yellow), new Point(100, 100));
 
@@ -527,7 +530,6 @@ namespace Varya_Corsework
 
         public Ghost[] ghosts = { new Ghost(), new Ghost(), new Ghost(), new Ghost() };
 
-
         public bool is_intersection()
         {
             foreach (var i in ghosts)
@@ -639,9 +641,6 @@ namespace Varya_Corsework
 
     public class Pacman
     {
-        /// <summary>
-        /// ОН НЕ МОЖЕТ ПОМЕНЯТЬ РОТАЦИЮ В СТОРОНУ СТЕНЫ
-        /// </summary>
         public Image image = Varya_Corsework.Properties.Resources.pacman1;
         public Image[] images = { Varya_Corsework.Properties.Resources.pacman1, Varya_Corsework.Properties.Resources.pacman2, Varya_Corsework.Properties.Resources.pacman3, Varya_Corsework.Properties.Resources.pacman2 };
         public Image[] images_stock = { Varya_Corsework.Properties.Resources.pacman1, Varya_Corsework.Properties.Resources.pacman2, Varya_Corsework.Properties.Resources.pacman3, Varya_Corsework.Properties.Resources.pacman2 };
