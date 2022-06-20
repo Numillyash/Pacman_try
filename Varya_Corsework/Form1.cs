@@ -466,7 +466,8 @@ namespace Varya_Corsework
             arrow_left = false;
             arrow_right = false;
             arrow_up = false;
-            enter = false;
+            enter = false;S
+            escape = false;
 
             if (e.KeyCode == Keys.Enter)
                 enter = true;
@@ -1038,7 +1039,6 @@ namespace Varya_Corsework
                 //Console.WriteLine("Location: " + location_int + " Target: " + target + " Rotation: " + rotation);
             }
         }
-
         public void SetCells(int ghost_num, Field fld)
         {
             frigtened_point = new Point(rnd.Next(-1000, 1000), rnd.Next(-1000, 1000));
