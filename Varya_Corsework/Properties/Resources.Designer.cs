@@ -71,6 +71,16 @@ namespace Varya_Corsework.Properties {
         }
         
         /// <summary>
+        ///   Поиск локализованного ресурса типа System.Byte[].
+        /// </summary>
+        internal static byte[] ConsolaMono_Bold {
+            get {
+                object obj = ResourceManager.GetObject("ConsolaMono_Bold", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
         ///   Поиск локализованного ресурса типа System.Drawing.Bitmap.
         /// </summary>
         internal static System.Drawing.Bitmap door_im {
@@ -96,6 +106,16 @@ namespace Varya_Corsework.Properties {
         internal static System.Drawing.Bitmap ghost_blue {
             get {
                 object obj = ResourceManager.GetObject("ghost_blue", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Поиск локализованного ресурса типа System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap ghost_fright {
+            get {
+                object obj = ResourceManager.GetObject("ghost_fright", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }

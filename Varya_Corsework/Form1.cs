@@ -4,13 +4,13 @@ using System.ComponentModel;
 using System.Data;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Text;
+using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-
-// canvas 560*640
-
 namespace Varya_Corsework
 {
     public partial class Form1 : Form
@@ -18,106 +18,271 @@ namespace Varya_Corsework
         private readonly Graphics _graphics;
         private Bitmap _bitmap;
         Field field = new Field();
+        bool isFright = false;
+        long Fright_time = 0;
         bool isMenu = true;
         bool arrow_right = false;
         bool arrow_left = false;
         bool arrow_down = false;
         bool arrow_up = false;
+        bool enter = false;
+        bool escape = false;
         long time = 0;
         bool GameStop = false;
+        bool gameover = false;
+        int menu_type = 0;
+        int menu_option = 0;
+        PrivateFontCollection pfc = new PrivateFontCollection();
 
         private void AI()
         {
             field.setTargets();
         }
+
         private async Task delayedWork()
         {
-            int end_ = 0;
-            while (!GameStop)
+            if (!isMenu)
             {
-                await Task.Delay(40);
-                time += 40;
-                if (arrow_right)
-                    end_ = field.pacman.TryGo(Pacman.Rotation.right, field);
-                else if (arrow_left)
-                    end_ = field.pacman.TryGo(Pacman.Rotation.left, field);
-                else if (arrow_down)
-                    end_ = field.pacman.TryGo(Pacman.Rotation.down, field);
-                else if (arrow_up)
-                    end_ = field.pacman.TryGo(Pacman.Rotation.up, field);
-                field.pacman.ChangePict();
-                field.setScore();
-
-                if (time % 27000 >= 5000)
-                    foreach (var ghost in field.ghosts)
+                int end_ = 0;
+                while (!gameover)
+                {
+                    if (!GameStop)
                     {
-                        if (ghost.location.X % 4 != 0)
-                            ghost.location.X -= ghost.location.X % 4;
-                        if (ghost.location.Y % 4 != 0)
-                            ghost.location.Y -= ghost.location.Y % 4;
-                        if (ghost.condition != Ghost.Condition.chase)
-                            switch (ghost.rotation)
+                        await Task.Delay(40);
+                        if (!isFright)
+                            time += 40;
+                        else
+                            Fright_time += 40;
+
+                        if (Fright_time == 40 * 25 * 10)
+                        {
+                            Fright_time = 0;
+                            isFright = false;
+                            foreach (var ghost in field.ghosts)
                             {
-                                case Ghost.Rotation.right:
-                                    ghost.rotation = Ghost.Rotation.left;
-                                    break;
-                                case Ghost.Rotation.left:
-                                    ghost.rotation = Ghost.Rotation.right;
-                                    break;
-                                case Ghost.Rotation.up:
-                                    ghost.rotation = Ghost.Rotation.down;
-                                    break;
-                                case Ghost.Rotation.down:
-                                    ghost.rotation = Ghost.Rotation.up;
-                                    break;
+                                if (ghost.condition == Ghost.Condition.frightened)
+                                {
+                                    ghost.condition = Ghost.Condition.scatter;
+                                }
                             }
-                        ghost.condition = Ghost.Condition.chase;
-                        ghost.rot_vec = (Size[])Ghost.rot_vec_cs;
+                        }
+
+                        for (int i = 0; i < 4; i++)
+                        {
+                            if (field.ghosts[i].condition != Ghost.Condition.frightened)
+                                switch (i)
+                                {
+                                    case 0:
+                                        field.ghosts[i].image = Varya_Corsework.Properties.Resources.ghost_red;
+                                        break;
+                                    case 1:
+                                        field.ghosts[i].image = Varya_Corsework.Properties.Resources.ghost_pink;
+                                        break;
+                                    case 2:
+                                        field.ghosts[i].image = Varya_Corsework.Properties.Resources.ghost_orange;
+                                        break;
+                                    case 3:
+                                        field.ghosts[i].image = Varya_Corsework.Properties.Resources.ghost_blue;
+                                        break;
+                                }
+                        }
+
+                        if (arrow_right)
+                            end_ = field.pacman.TryGo(Pacman.Rotation.right, field);
+                        else if (arrow_left)
+                            end_ = field.pacman.TryGo(Pacman.Rotation.left, field);
+                        else if (arrow_down)
+                            end_ = field.pacman.TryGo(Pacman.Rotation.down, field);
+                        else if (arrow_up)
+                            end_ = field.pacman.TryGo(Pacman.Rotation.up, field);
                         
-                    }
-                else
-                    foreach (var ghost in field.ghosts)
-                    {
-                        if (ghost.condition != Ghost.Condition.scatter)
-                            switch (ghost.rotation)
+                        if (field.is_intersection())
+                        {
+                            Gameover();
+                            continue;
+                        }
+
+                        if (arrow_right)
+                            end_ = field.pacman.TryGo(Pacman.Rotation.right, field);
+                        else if (arrow_left)
+                            end_ = field.pacman.TryGo(Pacman.Rotation.left, field);
+                        else if (arrow_down)
+                            end_ = field.pacman.TryGo(Pacman.Rotation.down, field);
+                        else if (arrow_up)
+                            end_ = field.pacman.TryGo(Pacman.Rotation.up, field);
+
+                        if (field.is_intersection())
+                        {
+                            Gameover();
+                            continue;
+                        }
+
+                        field.pacman.ChangePict();
+                        field.setScore();
+
+                        foreach (var ghost in field.ghosts)
+                        {
+                            if (ghost.condition == Ghost.Condition.frightened)
                             {
-                                case Ghost.Rotation.right:
-                                    ghost.rotation = Ghost.Rotation.left;
-                                    break;
-                                case Ghost.Rotation.left:
-                                    ghost.rotation = Ghost.Rotation.right;
-                                    break;
-                                case Ghost.Rotation.up:
-                                    ghost.rotation = Ghost.Rotation.down;
-                                    break;
-                                case Ghost.Rotation.down:
-                                    ghost.rotation = Ghost.Rotation.up;
-                                    break;
+                                ghost.image = Properties.Resources.ghost_fright;
+                                ghost.rot_vec = (Size[])Ghost.rot_vec_sc;
+                                isFright = true;
                             }
-                        ghost.condition = Ghost.Condition.scatter;
-                        ghost.rot_vec = (Size[])Ghost.rot_vec_sc;
+                        }
+                        if (!isFright)
+                        {
+                            if (time % 27000 >= 5000)
+                                foreach (var ghost in field.ghosts)
+                                {
+                                    if (ghost.location.X % 4 != 0)
+                                        ghost.location.X -= ghost.location.X % 4;
+                                    if (ghost.location.Y % 4 != 0)
+                                        ghost.location.Y -= ghost.location.Y % 4;
+                                    if (ghost.condition != Ghost.Condition.chase)
+                                        switch (ghost.rotation)
+                                        {
+                                            case Ghost.Rotation.right:
+                                                ghost.rotation = Ghost.Rotation.left;
+                                                break;
+                                            case Ghost.Rotation.left:
+                                                ghost.rotation = Ghost.Rotation.right;
+                                                break;
+                                            case Ghost.Rotation.up:
+                                                ghost.rotation = Ghost.Rotation.down;
+                                                break;
+                                            case Ghost.Rotation.down:
+                                                ghost.rotation = Ghost.Rotation.up;
+                                                break;
+                                        }
+                                    ghost.condition = Ghost.Condition.chase;
+                                    ghost.rot_vec = (Size[])Ghost.rot_vec_cs;
+
+                                }
+                            else
+                                foreach (var ghost in field.ghosts)
+                                {
+                                    if (ghost.condition != Ghost.Condition.scatter)
+                                        switch (ghost.rotation)
+                                        {
+                                            case Ghost.Rotation.right:
+                                                ghost.rotation = Ghost.Rotation.left;
+                                                break;
+                                            case Ghost.Rotation.left:
+                                                ghost.rotation = Ghost.Rotation.right;
+                                                break;
+                                            case Ghost.Rotation.up:
+                                                ghost.rotation = Ghost.Rotation.down;
+                                                break;
+                                            case Ghost.Rotation.down:
+                                                ghost.rotation = Ghost.Rotation.up;
+                                                break;
+                                        }
+                                    ghost.condition = Ghost.Condition.scatter;
+                                    ghost.rot_vec = (Size[])Ghost.rot_vec_sc;
+                                }
+                        }
+
+                        int dot_real = 0;
+                        int boost_real = 0;
+                        foreach (var i in field.field)
+                        {
+                            if (i == Field.cl.dot_)
+                                dot_real++;
+                            if (i == Field.cl.bst_)
+                                boost_real++;
+                        }
+                        if (dot_real == 0 && boost_real == 0)
+                        {
+                            menu_type = 2;
+                            gameover = true;
+
+                            isMenu = true;
+                            menu_type = 3;
+                        }
+
+                        if (end_ == -1)
+                            Gameover();
+                        AI();
+
+                        paintka();
                     }
-
-                Console.WriteLine(field.dots + "\n");
-
-                if (field.dots <= 279 - 30)
-                    field.ghosts[(int)Field.ghost_num.Blue].can_reach_door = true;
-                if (field.dots <= 279 - 93)
-                    field.ghosts[(int)Field.ghost_num.Orange].can_reach_door = true;
-
-                if (end_ == -1)
-                    Gameover();
-                AI();
-
-                paintka();
-
+                    else
+                    {
+                        await Task.Delay(40);
+                        time += 40;
+                        if (time > 1000)
+                        {
+                            init_field();
+                            GameStop = false;
+                        }
+                    }
+                }
+                delayedWork();
+            }
+            else
+            {
+                if (menu_type == 0)
+                {
+                    while (true)
+                    {
+                        await Task.Delay(80);
+                        if (escape)
+                        {
+                            if (menu_type == 0)
+                                Application.Exit();
+                            else
+                                menu_type = 0;
+                        }
+                        else if (enter && menu_type == 0)
+                            switch (menu_option)
+                            {
+                                case 0: isMenu = false; break;
+                                case 1: Application.Exit(); break;
+                                case 2: menu_type = 1; break;
+                            }
+                        else if (arrow_down && menu_type == 0)
+                            menu_option = (menu_option + 1) % 3;
+                        else if (arrow_up && menu_type == 0)
+                            menu_option = (menu_option - 1) < 0 ? 2 : (menu_option - 1);
+                        Console.WriteLine(menu_option);
+                        paint_menu();
+                        if (!isMenu)
+                            break;
+                        //paintka();
+                    }
+                }
+                else
+                {
+                    while (true)
+                    {
+                        await Task.Delay(80);
+                        if (escape)
+                        {
+                            Application.Exit();
+                        }
+                        paint_menu();
+                    }
+                }
+                if (!isMenu)
+                    delayedWork();
             }
         }
 
         private void Gameover()
         {
             Console.WriteLine("Gameover!");
-            GameStop = true;
+            field.pacman.health--;
+            if (field.pacman.health == 0)
+            {
+                menu_type = 2;
+                gameover = true;
+                isMenu = true;
+            }
+            else
+            {
+                GameStop = true;
+                time = 0;
+            }
         }
 
         //This could be a button click event handler or the like */
@@ -126,14 +291,39 @@ namespace Varya_Corsework
             Task ignoredAwaitableResult = this.delayedWork();
         }
 
+        private void LoadFont()
+        {
+
+            using (MemoryStream fontStream = new MemoryStream(Properties.Resources.ConsolaMono_Bold))
+            {
+                // create an unsafe memory block for the font data
+                System.IntPtr data = Marshal.AllocCoTaskMem((int)fontStream.Length);
+                // create a buffer to read in to
+                byte[] fontdata = new byte[fontStream.Length];
+                // read the font data from the resource
+                fontStream.Read(fontdata, 0, (int)fontStream.Length);
+                // copy the bytes to the unsafe memory block
+                Marshal.Copy(fontdata, 0, data, (int)fontStream.Length);
+                // pass the font to the font collection
+                pfc.AddMemoryFont(data, (int)fontStream.Length);
+                // close the resource stream
+                fontStream.Close();
+                // free the unsafe memory
+                Marshal.FreeCoTaskMem(data);
+
+            }
+
+        }
+
         public Form1()
         {
             InitializeComponent();
             _bitmap = new Bitmap(1920, 1080);
             _graphics = Graphics.FromImage(_bitmap);
             pictureBox1.Image = _bitmap;
-
+            LoadFont();
             init_field();
+            //while(!gameover)
             StartAsyncTimedWork();
         }
 
@@ -156,25 +346,65 @@ namespace Varya_Corsework
             field.ghosts[(int)Field.ghost_num.Red].location_int = new Point(13, 11);
             field.ghosts[(int)Field.ghost_num.Red].scatter_point = new Point(Field.field_size_x - 3, -2);
             field.ghosts[(int)Field.ghost_num.Red].image = Varya_Corsework.Properties.Resources.ghost_red;
+            field.ghosts[(int)Field.ghost_num.Red].condition = Ghost.Condition.scatter;
             //
             field.ghosts[(int)Field.ghost_num.Pink].location = new Point(13 * field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
             field.ghosts[(int)Field.ghost_num.Pink].location_int = new Point(13, 14);
             field.ghosts[(int)Field.ghost_num.Pink].can_reach_door = true;
             field.ghosts[(int)Field.ghost_num.Pink].scatter_point = new Point(2, -2);
             field.ghosts[(int)Field.ghost_num.Pink].image = Varya_Corsework.Properties.Resources.ghost_pink;
+            field.ghosts[(int)Field.ghost_num.Pink].condition = Ghost.Condition.scatter;
             //
             field.ghosts[(int)Field.ghost_num.Orange].location = new Point(14 * field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
             field.ghosts[(int)Field.ghost_num.Orange].location_int = new Point(14, 14);
             field.ghosts[(int)Field.ghost_num.Orange].can_reach_door = false;
             field.ghosts[(int)Field.ghost_num.Orange].scatter_point = new Point(-2, Field.field_size_y + 2);
             field.ghosts[(int)Field.ghost_num.Orange].image = Varya_Corsework.Properties.Resources.ghost_orange;
+            field.ghosts[(int)Field.ghost_num.Orange].condition = Ghost.Condition.scatter;
             //
             field.ghosts[(int)Field.ghost_num.Blue].location = new Point(12 * field.IMAGE_SIZE, 14 * field.IMAGE_SIZE);
             field.ghosts[(int)Field.ghost_num.Blue].location_int = new Point(12, 14);
             field.ghosts[(int)Field.ghost_num.Blue].can_reach_door = false;
-            field.ghosts[(int)Field.ghost_num.Blue].scatter_point = new Point(Field.field_size_x + 1, Field.field_size_y+2);
+            field.ghosts[(int)Field.ghost_num.Blue].scatter_point = new Point(Field.field_size_x + 1, Field.field_size_y + 2);
             field.ghosts[(int)Field.ghost_num.Blue].image = Varya_Corsework.Properties.Resources.ghost_blue;
+            field.ghosts[(int)Field.ghost_num.Blue].condition = Ghost.Condition.scatter;
             paintka();
+        }
+
+        private void paint_menu()
+        {
+            _graphics.Clear(Color.Black);
+            _graphics.DrawImage(Varya_Corsework.Properties.Resources.Menu_type_1_inactive, 0, 0);
+
+            if (menu_type == 0)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    _graphics.DrawImage(field.pacman.images[i], i * field.IMAGE_SIZE + 230, 150);
+                }
+                _graphics.DrawString("PACMAN GAME", new System.Drawing.Font(pfc.Families[0], 18), new System.Drawing.SolidBrush(System.Drawing.Color.Yellow), new Point(185, 170));
+
+                _graphics.DrawString("START", new System.Drawing.Font(pfc.Families[0], 18), new System.Drawing.SolidBrush(System.Drawing.Color.Yellow), new Point(230, 300));
+                _graphics.DrawString("EXIT", new System.Drawing.Font(pfc.Families[0], 18), new System.Drawing.SolidBrush(System.Drawing.Color.Yellow), new Point(237, 350));
+                _graphics.DrawString("INFO", new System.Drawing.Font(pfc.Families[0], 18), new System.Drawing.SolidBrush(System.Drawing.Color.Yellow), new Point(237, 400));
+
+                _graphics.DrawRectangle(new Pen(Color.FromArgb(151, 0, 255), 10), new Rectangle(205, 298 + menu_option * 50, 130, 40));
+            }
+            else if (menu_type == 1)
+            {
+                _graphics.DrawString("This game is created by \nBaranova Varya\nGroup: 4851001/10001", new System.Drawing.Font(pfc.Families[0], 18), new System.Drawing.SolidBrush(System.Drawing.Color.Yellow), new Point(100, 100));
+            }
+            else if (menu_type == 2) 
+            { 
+                _graphics.DrawString("You lose!\nPress Esc to exit", new System.Drawing.Font(pfc.Families[0], 18), new System.Drawing.SolidBrush(System.Drawing.Color.Yellow), new Point(100, 100)); 
+            }
+            else if (menu_type == 3) 
+            {
+                _graphics.DrawString("You win!\nPress Esc to exit", new System.Drawing.Font(pfc.Families[0], 18), new System.Drawing.SolidBrush(System.Drawing.Color.Yellow), new Point(100, 100));
+
+            }
+            Refresh();
+            //_graphics.DrawImage(ghost_red.image, new Point(ghost_red.x*IMAGE_SIZE, (ghost_red.y)*IMAGE_SIZE));
         }
 
         private void paintka()
@@ -213,11 +443,11 @@ namespace Varya_Corsework
             {
                 _graphics.DrawImage(Varya_Corsework.Properties.Resources.pacman, i * field.IMAGE_SIZE, 620);
             }
-            for (int i = 0; i < 4; i++)
-            {
-                _graphics.DrawImage(field.pacman.images[i], i * field.IMAGE_SIZE + 200, 620);
-            }
-            _graphics.DrawString(field.score_st, new System.Drawing.Font("Impact", 18), new System.Drawing.SolidBrush(System.Drawing.Color.Yellow), new Point(490, 615));
+            //for (int i = 0; i < 4; i++)
+            //{
+            //    _graphics.DrawImage(field.pacman.images[i], i * field.IMAGE_SIZE + 200, 620);
+            //}
+            _graphics.DrawString(field.score_st, new System.Drawing.Font(pfc.Families[0], 18), new System.Drawing.SolidBrush(System.Drawing.Color.Yellow), new Point(533 - 14 * field.score_st.Length, 612));
             Refresh();
             //_graphics.DrawImage(ghost_red.image, new Point(ghost_red.x*IMAGE_SIZE, (ghost_red.y)*IMAGE_SIZE));
         }
@@ -233,28 +463,34 @@ namespace Varya_Corsework
             arrow_left = false;
             arrow_right = false;
             arrow_up = false;
+            enter = false;
 
-            if (e.KeyCode == Keys.Right && arrow_right == false)
+            if (e.KeyCode == Keys.Enter)
+                enter = true;
+            else if (e.KeyCode == Keys.Escape)
+                escape = true;
+            else if (e.KeyCode == Keys.Right)
                 arrow_right = true;
-            else if (e.KeyCode == Keys.Left && arrow_left == false)
+            else if (e.KeyCode == Keys.Left)
                 arrow_left = true;
-            else if (e.KeyCode == Keys.Down && arrow_down == false)
+            else if (e.KeyCode == Keys.Down)
                 arrow_down = true;
-            else if (e.KeyCode == Keys.Up && arrow_up == false)
+            else if (e.KeyCode == Keys.Up)
                 arrow_up = true;
             //Console.WriteLine(e.KeyCode);
         }
 
         private void Form1_KeyUp(object sender, KeyEventArgs e)
-        {/*
-            if (e.KeyCode == Keys.Right && arrow_right == true)
-                arrow_right = false;
-            if (e.KeyCode == Keys.Left && arrow_left == true)
-                arrow_left = false;
-            if (e.KeyCode == Keys.Down && arrow_down == true)
+        {
+            if (isMenu)
+            {
                 arrow_down = false;
-            if (e.KeyCode == Keys.Up && arrow_up == true)
-                arrow_up = false;*/
+                arrow_left = false;
+                arrow_right = false;
+                arrow_up = false;
+                enter = false;
+                escape = false;
+            }
         }
 
         private void pictureBox1_Click(object sender, EventArgs e)
@@ -274,8 +510,10 @@ namespace Varya_Corsework
         public int IMAGE_SIZE = 20; // размер спрайта
         public int score = 0;
         public string score_st = "0";
-        public int dots = 284;
+        public int dots = 279;
         public int boosts = 4;
+        public int eaten = 0;
+        public int bst_counter = 4;
 
         public Pacman pacman = new Pacman();
 
@@ -293,8 +531,17 @@ namespace Varya_Corsework
         public bool is_intersection()
         {
             foreach (var i in ghosts)
+            {
                 if (i.location.Equals(pacman.location) && i.condition != Ghost.Condition.frightened)
                     return true;
+                else if (i.location.Equals(pacman.location) && i.condition == Ghost.Condition.frightened)
+                {
+                    i.location_int = new Point(13, 11);
+                    i.location = new Point(13 * IMAGE_SIZE, 11 * IMAGE_SIZE);
+                    i.condition = Ghost.Condition.chase;
+                    eaten++;
+                }
+            }
             return false;
         }
 
@@ -372,18 +619,21 @@ namespace Varya_Corsework
                 if (i == cl.bst_)
                     boost_real++;
             }
-            if (dots != dot_real)
+            if (bst_counter != boost_real)
             {
-                score += (dots - dot_real) * 10;
-                dots = dot_real;
-                score_st = String.Format("{0}", score);
+                bst_counter--;
+                for (int i = 0; i < ghosts.Length; i++)
+                {
+                    ghosts[i].condition = Ghost.Condition.frightened;
+                }
+                Console.WriteLine("BOOST");
             }
-            if (boosts != boost_real)
-            {
-                score += (boosts - boost_real) * 50;
-                boosts = boost_real;
-                score_st = String.Format("{0}", score);
-            }
+            score = (dots - dot_real) * 10 + (boosts - boost_real) * 50 + eaten * 200;
+            score_st = String.Format("{0}", score);
+            if ((dots - dot_real) <= 279 - 30)
+                ghosts[(int)Field.ghost_num.Blue].can_reach_door = true;
+            if ((dots - dot_real) <= 279 - 93)
+                ghosts[(int)Field.ghost_num.Orange].can_reach_door = true;
         }
     }
 
@@ -408,7 +658,7 @@ namespace Varya_Corsework
             left,
             up
         }
-        static int velocity = 4;
+        static int velocity = 2;
         public Size[] rot_vec = { new Size(new Point(velocity, 0)), new Size(new Point(0, velocity)), new Size(new Point(-velocity, 0)), new Size(new Point(0, -velocity)) };
         public Pacman()
         {
@@ -692,41 +942,6 @@ namespace Varya_Corsework
                             break;
                     }
 
-                /*switch (rotation)
-                {
-                    case Rotation.right:
-                        if (location_int.X < Field.field_size_x && field.field[location_int.Y, location_int.X + 1] != Field.cl.wll_ && (field.field[location_int.Y, location_int.X + 1] != Field.cl.dr__ || can_reach_door))
-                        {
-                            location = point_new;
-                        }
-                        else if (location_int.X == Field.field_size_x && location_int.Y == 14)
-                        {
-                            location = new Point(-field.IMAGE_SIZE + 1, 14 * field.IMAGE_SIZE);
-                        }
-                        break;
-                    case Rotation.left:
-                        if (location_int.X - 1 >= 0 && field.field[location_int.Y, location_int.X - 1] != Field.cl.wll_ && (field.field[location_int.Y, location_int.X - 1] != Field.cl.dr__ || can_reach_door))
-                        {
-                            location = point_new;
-                        }
-                        else if (location_int.X == -1 && location_int.Y == 14)
-                        {
-                            location = new Point((Field.field_size_x + 1) * field.IMAGE_SIZE - 1, 14 * field.IMAGE_SIZE);
-                        }
-                        break;
-                    case Rotation.up:
-                        if (location_int.Y - 1 > 0 && field.field[location_int.Y - 1, location_int.X] != Field.cl.wll_ && (field.field[location_int.Y - 1, location_int.X] != Field.cl.dr__ || can_reach_door))
-                        {
-                            location = point_new;
-                        }
-                        break;
-                    case Rotation.down:
-                        if (location_int.Y + 1 < Field.field_size_y && field.field[location_int.Y + 1, location_int.X] != Field.cl.wll_ && (field.field[location_int.Y + 1, location_int.X] != Field.cl.dr__ || can_reach_door))
-                        {
-                            location = point_new;
-                        }
-                        break;
-                }*/
             }
             else
             {
