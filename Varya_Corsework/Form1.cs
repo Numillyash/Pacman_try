@@ -330,12 +330,6 @@ namespace Varya_Corsework
             StartAsyncTimedWork();
         }
 
-        private void show_menu()
-        {
-            _graphics.Clear(Color.Black);
-            _graphics.DrawImage(Varya_Corsework.Properties.Resources.Menu_type_1_inactive, 0, 0);
-        }
-
         private void init_field()
         {
             //
